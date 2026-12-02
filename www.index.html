@@ -81,18 +81,6 @@ b.v{direction:ltr}
 <button class="p" id="wbGo" type="button">احسب</button>
 <div class="card res" id="wbRes" style="margin-top:12px"></div>
 </section>
-<section id="sv">
-<div class="card"><h2>Survey (Minimum Curvature)</h2><div id="svRows"></div>
-<div class="n">أدخل المحطات من الأعلى إلى الأسفل. الصف الأول هو نقطة البداية (tie-in).</div></div>
-<div class="card"><h2>الإعدادات</h2><div class="g">
-<div><label>Start TVD (ft)</label><input id="svT" type="number" inputmode="decimal" step="any" value="0"></div>
-<div><label>Start N/S (ft)</label><input id="svN" type="number" inputmode="decimal" step="any" value="0"></div>
-<div><label>Start E/W (ft)</label><input id="svE" type="number" inputmode="decimal" step="any" value="0"></div>
-<div><label>VS azimuth (deg)</label><input id="svV" type="number" inputmode="decimal" step="any" value="45"></div></div>
-<div class="n">اترك Start TVD فارغاً ليساوي أول MD. الاتجاهات بالدرجات من الشمال الحقيقي أو الشبكي حسب مصدر البيانات.</div></div>
-<button class="p" id="svGo" type="button">احسب المسار</button>
-<div class="card res" id="svRes" style="margin-top:12px"></div>
-</section>
 <section id="pt"></section>
 <section id="ct"></section>
 
@@ -103,7 +91,7 @@ function f(x,n){n=n==null?1:n;return isFinite(x)?x.toLocaleString('en-US',{maxim
 function num(v){var x=parseFloat(v);return isNaN(x)?null:x}
 function store(k,v){try{if(v===undefined){return JSON.parse(localStorage.getItem(k))}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 
-var T=[['lag','Lag Time'],['dis','Displacement'],['pit','Pit Tanks'],['bha','BHA / String'],['wb','Wellbore'],['sv','Survey'],['pt','Pipe Tally'],['ct','Casing Tally']];
+var T=[['lag','Lag Time'],['dis','Displacement'],['pit','Pit Tanks'],['bha','BHA / String'],['wb','Wellbore'],['pt','Pipe Tally'],['ct','Casing Tally']];
 var nav=$('#nav');
 T.forEach(function(t,i){var b=document.createElement('button');b.textContent=t[1];b.onclick=function(){show(t[0])};b.id='t_'+t[0];nav.appendChild(b)});
 function show(id){T.forEach(function(t){$('#'+t[0]).classList.toggle('on',t[0]===id);$('#t_'+t[0]).classList.toggle('on',t[0]===id)});window.scrollTo(0,0);store('tab',id)}
@@ -164,7 +152,7 @@ $('#pitGo').onclick=function(){run(function(){
 
 
 /* BHA / String */
-var TY=['Bit','Motor','RSS','Bent Sub','Float Sub','Stabilizer','NMDC','MWD/LWD','Crossover (XO)','HWDP','Jar','Hole Opener','Other','Pipe','Casing','Conductor Pipe','Liner'];
+var TY=['Bit','Motor','Stabilizer','NMDC','MWD/LWD','HWDP','Jar','Hole Opener','Other','Pipe','Casing','Conductor Pipe','Liner'];
 var bha=store('bha')||{c:[]};
 (function(){
   var el=$('#bha');
@@ -217,30 +205,6 @@ $('#wbGo').onclick=function(){run(function(){
   else if(unc>0.5)n.push('الجزء من البئر بدون سلسلة: '+f(unc,0)+' ft (حُسب كحفرة فارغة). أضف Pipe حتى السطح.');
   if(c>bd)n.push('طول السلسلة أكبر من عمق الـ bit.');
   L.note=n.join(' ');out('wbRes',L)})};
-
-
-/* Survey - minimum curvature */
-var svR=Rows($('#svRows'),['MD (ft)','Inc (deg)','Azi (deg)'],[[0,0,0],[1000,0,0],[2000,10,45],[3000,25,45],[4000,40,50]],'svRows');
-$('#svGo').onclick=function(){run(function(){
-  var rows=clean(svR.get(),3),rad=Math.PI/180,t=num($('#svT').value),N=num($('#svN').value)||0,E=num($('#svE').value)||0,va=num($('#svV').value)||0;
-  rows.forEach(function(r,i){if(r[1]<0||r[1]>180)throw 'Inc في الصف '+(i+1)+' يجب أن يكون بين 0 و180';if(r[2]<0||r[2]>360)throw 'Azi في الصف '+(i+1)+' يجب أن يكون بين 0 و360';if(i&&r[0]<=rows[i-1][0])throw 'MD في الصف '+(i+1)+' يجب أن يزيد عن السابق'});
-  if(rows.length<2)throw 'أدخل محطتين على الأقل';
-  var D=t===null?rows[0][0]:t,mx=0,h='';
-  function line(r,D,N,E,dls){var vs=N*Math.cos(va*rad)+E*Math.sin(va*rad);
-    h+='<tr><td>'+f(r[0],0)+'</td><td>'+f(r[1],1)+'</td><td>'+f(r[2],1)+'</td><td>'+f(D,1)+'</td><td>'+f(N,1)+'</td><td>'+f(E,1)+'</td><td>'+f(vs,1)+'</td><td>'+f(dls,2)+'</td></tr>';return vs}
-  var vs=line(rows[0],D,N,E,0);
-  for(var i=1;i<rows.length;i++){var a=rows[i-1],b=rows[i],dm=b[0]-a[0],i1=a[1]*rad,i2=b[1]*rad,a1=a[2]*rad,a2=b[2]*rad;
-    var c=Math.cos(i2-i1)-Math.sin(i1)*Math.sin(i2)*(1-Math.cos(a2-a1));c=Math.max(-1,Math.min(1,c));
-    var be=Math.acos(c),rf=be<1e-9?1:2/be*Math.tan(be/2);
-    N+=dm/2*(Math.sin(i1)*Math.cos(a1)+Math.sin(i2)*Math.cos(a2))*rf;
-    E+=dm/2*(Math.sin(i1)*Math.sin(a1)+Math.sin(i2)*Math.sin(a2))*rf;
-    D+=dm/2*(Math.cos(i1)+Math.cos(i2))*rf;
-    var dls=be/rad/dm*100;if(dls>mx)mx=dls;vs=line(b,D,N,E,dls)}
-  var cl=Math.sqrt(N*N+E*E),cd=(Math.atan2(E,N)/rad+360)%360;
-  var el=$('#svRes');
-  el.innerHTML='<div class="r"><span>Final TVD (ft)</span><span class="big">'+f(D,1)+'</span></div><div class="r"><span>Vertical section (ft)</span><b class="v">'+f(vs,1)+'</b></div><div class="r"><span>Closure (ft @ deg)</span><b class="v">'+f(cl,1)+' @ '+f(cd,1)+'</b></div><div class="r"><span>Max DLS (deg/100 ft)</span><b class="v">'+f(mx,2)+'</b></div>'+
-  '<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px;direction:ltr;text-align:center"><tr style="color:var(--mut)"><th>MD</th><th>Inc</th><th>Azi</th><th>TVD</th><th>N/S</th><th>E/W</th><th>VS</th><th>DLS</th></tr>'+h+'</table></div><div class="n">الطريقة: Minimum Curvature. DLS بالدرجة لكل 100 قدم.</div>';
-  el.classList.add('on')})};
 
 /* Tally */
 function Tally(el,key,ph){
