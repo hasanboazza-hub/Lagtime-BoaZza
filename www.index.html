@@ -124,14 +124,14 @@ main.wide{max-width:none}
 <div class="card res" id="svRes" style="margin-top:12px"></div>
 </section>
 <section id="dp">
-<div class="card"><h2>الأعماق (ft)</h2><div class="g">
+<div class="card"><h2>الأعماق (<span class="ul">ft</span>)</h2><div class="g" style="margin-bottom:8px"><div><label>Unit / الوحدة</label><select id="unitSel"><option value="ft">Feet (ft)</option><option value="m">Meters (m)</option></select></div></div><div class="g">
 <div><label>Total depth (TD)</label><input id="dpTd" type="number" inputmode="decimal" step="any"></div>
 <div><label>Bit depth</label><input id="dpBit" type="number" inputmode="decimal" step="any"></div>
 <div><label>Reaming depth</label><input id="dpRe" type="number" inputmode="decimal" step="any"></div>
 <div><label>Return depth</label><input id="dpRet" type="number" inputmode="decimal" step="any"></div>
 <div><label>Lag depth</label><input id="dpLag" type="number" inputmode="decimal" step="any"></div></div></div>
 <div class="card"><h2>حساب Lag depth</h2><div class="g">
-<div><label>ROP (ft/hr)</label><input id="dpRop" type="number" inputmode="decimal" step="any"></div>
+<div><label>ROP (<span class="ul">ft</span>/hr)</label><input id="dpRop" type="number" inputmode="decimal" step="any"></div>
 <div><label>Lag time (min)</label><input id="dpLt" type="number" inputmode="decimal" step="any"></div></div>
 <button class="p" id="dpCalc" type="button" style="margin-top:8px">احسب Lag depth من الـ Bit depth</button>
 <div class="n">Lag depth = Bit depth − (ROP × Lag time ÷ 60). يُملأ Lag time تلقائياً بعد حساب تبويب Lag Time أو Wellbore، ويمكنك تعديله.</div></div>
@@ -145,6 +145,17 @@ main.wide{max-width:none}
 <div id="scSvg" style="margin-top:8px"></div><div id="scLg" class="n"></div></div>
 <div class="card"><h2>تفصيل الـ BHA (من الـ bit إلى الأعلى)</h2><div id="scBha"></div><div class="n">الرسم تخطيطي: العرض يتناسب مع OD، والارتفاع ثابت لكل عنصر.</div></div>
 </section>
+<section id="lv">
+<div class="card"><h2>الوضع الحالي (Mode)</h2><div id="lvChips" style="display:flex;flex-wrap:wrap;gap:6px"></div><input id="lv_mode" type="hidden" value="Drilling"></div>
+<div class="card"><h2>البارامترات</h2><div class="g" id="lvP"></div></div>
+<div class="card"><h2>الغازات (Gas)</h2><div class="g" id="lvG"></div></div>
+<div class="card"><h2>تسجيل القراءات (Logs)</h2>
+<div class="g"><div><label>Auto record every</label><select id="lv_auto"><option value="0">Off</option><option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select></div>
+<div style="display:flex;align-items:flex-end"><button class="p" id="lvSave" type="button">حفظ قراءة الآن</button></div></div>
+<div class="n" id="lvInfo"></div><div class="n">التسجيل التلقائي يعمل والتطبيق مفتوح فقط. يُحفظ آخر 300 قراءة.</div>
+<button class="b" id="lvClr" type="button" style="margin-top:8px">مسح السجل</button></div>
+</section>
+<section id="lg"></section>
 <section id="pt"></section>
 <section id="ct"></section>
 <section id="cfg">
@@ -186,10 +197,11 @@ function loadRemote(){var c=null;try{c=JSON.parse(localStorage.getItem('cfg')||'
     Object.keys(dr).forEach(function(k){var v=localStorage.getItem(k);if(v!==null)pend[k]=JSON.parse(v)});flush();return 'ok'}).catch(function(){return 'fail'})}
 
 function boot(){
-var T=[['db','Dashboard'],['lag','Lag Time'],['dis','Displacement'],['pit','Pit Tanks'],['bha','BHA / String'],['wb','Wellbore'],['sv','Survey'],['dp','Depths'],['sc','Schematic'],['pt','Pipe Tally'],['ct','Casing Tally'],['cfg','Settings']];
+var unit=store('unit')==='m'?'m':'ft';
+var T=[['db','Dashboard'],['lag','Lag Time'],['dis','Displacement'],['pit','Pit Tanks'],['bha','BHA / String'],['wb','Wellbore'],['sv','Survey'],['dp','Depths'],['lv','Live / Gas'],['lg','Logs'],['sc','Schematic'],['pt','Pipe Tally'],['ct','Casing Tally'],['cfg','Settings']];
 var nav=$('#nav');
 T.forEach(function(t,i){var b=document.createElement('button');b.textContent=t[1];b.onclick=function(){show(t[0])};b.id='t_'+t[0];nav.appendChild(b)});
-function show(id){T.forEach(function(t){$('#'+t[0]).classList.toggle('on',t[0]===id);$('#t_'+t[0]).classList.toggle('on',t[0]===id)});window.scrollTo(0,0);if(id==='sc')drawSc();if(id==='db')drawDb();document.querySelector('main').classList.toggle('wide',id==='db');store('tab',id)}
+function show(id){T.forEach(function(t){$('#'+t[0]).classList.toggle('on',t[0]===id);$('#t_'+t[0]).classList.toggle('on',t[0]===id)});window.scrollTo(0,0);if(id==='sc')drawSc();if(id==='db')drawDb();if(id==='lg')drawLg();if(id==='lv'){lvInfo();chips()}document.querySelector('main').classList.toggle('wide',id==='db'||id==='lg');store('tab',id)}
 
 function Rows(el,labels,def,key){
   var n=labels.length,cols='repeat('+n+',1fr) 34px';
@@ -360,19 +372,11 @@ function Tally(el,key,ph){
 Tally($('#pt'),'ptally','Drill pipe 5 in, S-135');
 Tally($('#ct'),'ctally','Casing 9-5/8 in, 47 ppf, L80');
 
-var last=store('tab');show(last&&T.some(function(t){return t[0]===last})?last:'db');
-/* persist simple fields */
-var FS='input[id^=lag],select[id^=lag],input[id^=dis],input[id^=wb],input[id^=sv],input[id^=dp],select[id^=sc],input[id^=pit]';
-var form=store('form')||{};
-document.querySelectorAll(FS).forEach(function(e){if(form[e.id]!==undefined)e.value=form[e.id]});
-if($('#lagMode').onchange)$('#lagMode').onchange.call($('#lagMode'));
-document.querySelector('main').addEventListener('change',function(e){if(e.target.id&&e.target.matches(FS)){form[e.target.id]=e.target.value;store('form',form)}});
-document.querySelector('main').addEventListener('input',function(e){if(e.target.id&&e.target.matches(FS)){form[e.target.id]=e.target.value;store('form',form)}});
 /* depths */
 function setLt(t){var e=$('#dpLt');if(!e)return;e.value=Math.round(t*10)/10;e.dispatchEvent(new Event('input',{bubbles:true}))}
 function dpRes(){
   var g=function(id){return num($('#'+id).value)},td=g('dpTd'),bit=g('dpBit'),re=g('dpRe'),lg=g('dpLag'),L=[];
-  function d(l,a,b){if(a!==null&&b!==null)L.push('<div class="r"><span>'+l+'</span><b class="v">'+f(a-b,1)+' ft</b></div>')}
+  function d(l,a,b){if(a!==null&&b!==null)L.push('<div class="r"><span>'+l+'</span><b class="v">'+f(a-b,1)+' '+unit+'</b></div>')}
   d('TD − Bit depth',td,bit);d('Bit depth − Reaming depth',bit,re);d('Bit depth − Lag depth',bit,lg);d('TD − Lag depth',td,lg);
   $('#dpRes').innerHTML=L.join('')||'<div class="n">أدخل أعماقاً لتظهر الفروقات.</div>'}
 $('#dp').addEventListener('input',dpRes);
@@ -386,7 +390,7 @@ var COL={'Bit':'#d9534f','Motor':'#8e44ad','RSS':'#6c3483','Bent Sub':'#e67e22',
 function drawSc(B1,LG1,BH1,mini){
   var rows=[];try{rows=wbR.get().filter(function(r){return r[0]!==null&&r[1]!==null})}catch(e){}
   var secs=[],p=0;rows.forEach(function(r){if(r[1]>p&&r[0]>0){secs.push({id:r[0],a:p,b:r[1]});p=r[1]}});
-  var G=function(id){return num($('#'+id).value)},td=G('dpTd'),bit=G('dpBit');if(bit===null)bit=G('wbBit');
+  var G=function(id){var v=num($('#'+id).value);return v===null?null:(id==='wbBit'?v:toFt(v))},td=G('dpTd'),bit=G('dpBit');if(bit===null)bit=G('wbBit');
   var comps=(store('bha')||{c:[]}).c,box=B1||$('#scSvg'),LGB=LG1||$('#scLg'),BHB=BH1||$('#scBha'),m=mini?1.7:1;
   if(!secs.length){box.innerHTML='<div class="n">أدخل مقاطع البئر في تبويب Wellbore أولاً.</div>';LGB.innerHTML='';BHB.innerHTML='';return}
   var oh=$('#scLast').value==='oh',W=360,cx=190,top=34,bot=470,maxD=Math.max(1,p,td||0,bit||0);
@@ -394,8 +398,8 @@ function drawSc(B1,LG1,BH1,mini){
   var mx=Math.max.apply(null,secs.map(function(s){return s.id}).concat(comps.map(function(c){return c.o})));
   var K=150/mx,s='';
   if(!mini)s+='<line x1="42" y1="'+top+'" x2="42" y2="'+bot+'" stroke="currentColor" stroke-width="0.5"/>';
-  for(var t=0;t<=4;t+=(mini?4:1)){var d=maxD*t/4;s+='<text x="'+(mini?2:38)+'" y="'+(Y(d)+(mini&&t?-4:3))+'" font-size="'+9*m+'" text-anchor="'+(mini?'start':'end')+'" fill="currentColor">'+f(d,0)+'</text>'}
-  if(!mini)s+='<text x="38" y="'+(top-14)+'" font-size="9" text-anchor="end" fill="currentColor">MD ft</text>';
+  for(var t=0;t<=4;t+=(mini?4:1)){var d=maxD*t/4;s+='<text x="'+(mini?2:38)+'" y="'+(Y(d)+(mini&&t?-4:3))+'" font-size="'+9*m+'" text-anchor="'+(mini?'start':'end')+'" fill="currentColor">'+f(d*UF(),0)+'</text>'}
+  if(!mini)s+='<text x="38" y="'+(top-14)+'" font-size="9" text-anchor="end" fill="currentColor">MD '+unit+'</text>';
   secs.forEach(function(q,i){var w=q.id*K,isO=oh&&i===secs.length-1;
     if(isO){s+='<rect x="'+(cx-w/2)+'" y="'+Y(q.a)+'" width="'+w+'" height="'+(Y(q.b)-Y(q.a))+'" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3"/>'}
     else{s+='<rect x="'+(cx-w/2-6)+'" y="'+Y(0)+'" width="'+(w+12)+'" height="'+(Y(q.b)-Y(0))+'" fill="#c8b48a" fill-opacity="0.55"/><rect x="'+(cx-w/2)+'" y="'+Y(0)+'" width="'+w+'" height="'+(Y(q.b)-Y(0))+'" fill="var(--card)" stroke="currentColor" stroke-width="1.4"/>'}
@@ -409,11 +413,15 @@ function drawSc(B1,LG1,BH1,mini){
     s+='<polygon points="'+(cx-bw/2)+','+Y(bit)+' '+(cx+bw/2)+','+Y(bit)+' '+cx+','+(Y(bit)+11)+'" fill="#d9534f" stroke="currentColor" stroke-width="0.6"/>'}
   var R=[['TD',td,'#c0392b'],['Bit',bit,'#2e86c1'],['Reaming',G('dpRe'),'#16a085'],['Return',G('dpRet'),'#8e44ad'],['Lag',G('dpLag'),'#e67e22']].filter(function(r){return r[1]!==null}).sort(function(a,b){return a[1]-b[1]});
   var ly=-99;R.forEach(function(r){var yy=Y(r[1]);s+='<line x1="44" y1="'+yy+'" x2="'+(W-2)+'" y2="'+yy+'" stroke="'+r[2]+'" stroke-width="'+(mini?2.5:1)+'" stroke-dasharray="3 3"/>';
-    if(!mini){ly=Math.max(yy-3,ly+11);s+='<text x="'+(W-3)+'" y="'+ly+'" font-size="10" text-anchor="end" font-weight="600" fill="'+r[2]+'">'+r[0]+' '+f(r[1],0)+'</text>'}});
+    if(!mini){ly=Math.max(yy-3,ly+11);s+='<text x="'+(W-3)+'" y="'+ly+'" font-size="10" text-anchor="end" font-weight="600" fill="'+r[2]+'">'+r[0]+' '+f(r[1]*UF(),0)+'</text>'}});
+  var MD=$('#lv_mode')?$('#lv_mode').value:'Drilling',AR={'Trip IN':'▼','Trip OUT':'▲','Trip BHA':'▲▼','Drilling':'↻','Reaming':'↻','Circulation':'⇄','Connection':'■'},bw2=mini?156:128;
+  s+='<rect x="'+(W-bw2-2)+'" y="2" width="'+bw2+'" height="'+(mini?30:20)+'" rx="5" fill="'+(MCOL[MD]||'#777')+'"/><text x="'+(W-bw2/2-2)+'" y="'+(mini?23:15)+'" font-size="'+(mini?17:12)+'" font-weight="700" text-anchor="middle" fill="'+(MD==='Connection'?'#222':'#fff')+'">'+(AR[MD]||'')+' '+MD.toUpperCase()+'</text>';
+  if(MD==='Trip IN'||MD==='Trip OUT'||MD==='Trip BHA'){var ay=Y(maxD*0.4),ax2=cx+mx*K/2+16,dn=MD==='Trip IN';
+    s+='<polygon points="'+(ax2-10)+','+(dn?ay-14:ay+14)+' '+(ax2+10)+','+(dn?ay-14:ay+14)+' '+ax2+','+(dn?ay+14:ay-14)+'" fill="'+MCOL[MD]+'" stroke="currentColor" stroke-width="0.8"/>'}
   box.innerHTML='<svg viewBox="0 0 '+W+' '+(bot+(mini?14:56))+'" width="100%" style="color:var(--tx);display:block" role="img" aria-label="رسم شكل البئر">'+s+'</svg>';
   var nc=secs.length-(oh?1:0),lg='<b>عدد الـ casing: '+nc+'</b><br>';
-  secs.forEach(function(q,i){var isO=oh&&i===secs.length-1;lg+=(i+1)+': '+(isO?'Open hole':'Casing')+' ID '+q.id+' in إلى '+f(q.b,0)+' ft<br>'});
-  if(comps.length){var tl=0;comps.forEach(function(x){tl+=x.l*x.c});lg+='طول السلسلة (BHA + أنابيب مُدخلة): '+f(tl,1)+' ft'}
+  secs.forEach(function(q,i){var isO=oh&&i===secs.length-1;lg+=(i+1)+': '+(isO?'Open hole':'Casing')+' ID '+q.id+' in إلى '+f(q.b*UF(),0)+' '+unit+'<br>'});
+  if(comps.length){var tl=0;comps.forEach(function(x){tl+=x.l*x.c});lg+='طول السلسلة (BHA + أنابيب مُدخلة): '+f(tl*UF(),1)+' '+unit}
   LGB.innerHTML=lg;
   /* BHA detail */
   var n=Math.min(comps.length,25),rh=32,H=n*rh+16,mo=Math.max.apply(null,comps.map(function(c){return c.o}).concat([1])),b='';
@@ -429,7 +437,7 @@ function wbAn(){
   var r=sc2(wbR.get(),2);if(!r)return null;var secs=[],p=0,wv=0,cv=0,ov=0,oh=$('#scLast').value==='oh';
   for(var i=0;i<r.length;i++){if(r[i][1]<=p)return null;var v=r[i][0]*r[i][0]/1029.4*(r[i][1]-p);secs.push({id:r[i][0],a:p,b:r[i][1]});wv+=v;if(oh&&i===r.length-1)ov+=v;else cv+=v;p=r[i][1]}
   var res={nc:secs.length-(oh?1:0),wv:wv,cv:cv,ov:ov,av:null};
-  var bd=num($('#dpBit').value);if(bd===null)bd=num($('#wbBit').value);
+  var bd=Dft('dpBit');if(bd===null)bd=num($('#wbBit').value);
   if(bd>0&&bd<=p){var comps=[],c=0,pts=[0,bd];
     (store('bha')||{c:[]}).c.forEach(function(x){var L=x.l*x.c;comps.push({od:x.o,a:bd-c-L,b:bd-c});c+=L});
     secs.forEach(function(s){pts.push(s.b)});comps.forEach(function(x){pts.push(x.a,x.b)});
@@ -453,16 +461,20 @@ function tvdAt(sv,md){if(!sv||md===null)return null;var s=sv.st;if(md<s[0][0]||m
 function tallySum(key){var s=store(key)||{l:[]},t=0;s.l.forEach(function(x){t+=x});var st=num(s.st);return {n:s.l.length,t:t,b:st===null?null:st+t}}
 function drawDb(){
   LY=store('dbLayout')||{};LY.cfg=LY.cfg||{};LY.order=LY.order||[];
-  var TL=[{k:'SCH',sp:'sch',w:1,h:4}],NA='N/A',N=function(id){return num($('#'+id).value)};
-  function T(go,l,v,c,x){TL.push({k:l.replace(/[^A-Za-z0-9]+/g,'_'),go:go,l:l,v:v,c:c,w:x?2:1,h:1});return ''}
+  var TL=[{k:'SCH',sp:'sch',w:2,h:7}],NA='N/A',N=function(id){return num($('#'+id).value)};
+  function T(go,l,v,c,x){TL.push({k:l.replace(/\s*\([^)]*\)\s*$/,'').replace(/[^A-Za-z0-9]+/g,'_'),go:go,l:l,v:v,c:c,w:x?2:1,h:1});return ''}
   var F=function(v,n){return v===null||v===undefined||!isFinite(v)?NA:f(v,n)};
   var td=N('dpTd'),bit=N('dpBit'),re=N('dpRe'),ret=N('dpRet'),lag=N('dpLag');
   var sv=svFin(),wa=wbAn(),comps=(store('bha')||{c:[]}).c;
   var out=null,spm=null;[['wbOut','wbSpm'],['lagOut','lagSpm'],['disOut','disSpm']].forEach(function(q){if(out===null&&N(q[0])>0&&N(q[1])>0){out=N(q[0]);spm=N(q[1])}});
   var cap=0,bl=0,bw=0,bd2=0;comps.forEach(function(x){var L=x.l*x.c;bl+=L;cap+=x.i*x.i/1029.4*L;bd2+=(x.o*x.o-x.i*x.i)/1029.4*L;bw+=(x.w!=null?x.w:2.667*(x.o*x.o-x.i*x.i))*L});
-  var A=[T('dp','Drill MDepth (ft)',F(td,2),'c-k'),T('dp','Ream MDepth (ft)',F(re,2),'c-k'),T('dp','Bit MDepth (ft)',F(bit,2),'c-b'),T('dp','Drill Ret MDepth (ft)',F(ret,2),'c-b'),
-    T('dp','Lag Depth (ft)',F(lag,2),'c-y'),T('sv','Bit TVDepth (ft)',F(tvdAt(sv,bit),0),'c-s'),
-    T('dp','Off Bottom (ft)',td!==null&&bit!==null?F(td-bit,2):NA,'c-w'),T('sv','Survey Final TVD',sv?F(sv.tvd,1):NA,'c-s')];
+  var A=[T('dp','Drill MDepth ('+unit+')',F(td,2),'c-k'),T('dp','Ream MDepth ('+unit+')',F(re,2),'c-k'),T('dp','Bit MDepth ('+unit+')',F(bit,2),'c-b'),T('dp','Drill Ret MDepth ('+unit+')',F(ret,2),'c-b'),
+    T('dp','Lag Depth ('+unit+')',F(lag,2),'c-y'),T('sv','Bit TVDepth ('+unit+')',(function(){var q=tvdAt(sv,bit===null?null:toFt(bit));return F(q===null?null:q*UF(),0)})(),'c-s'),
+    T('dp','Off Bottom ('+unit+')',td!==null&&bit!==null?F(td-bit,2):NA,'c-w'),T('sv','Survey Final TVD',sv?F(sv.tvd*UF(),1):NA,'c-s')];
+  var md=$('#lv_mode').value||'Drilling',MC={'Drilling':'c-g','Reaming':'c-c','Trip IN':'c-b','Trip OUT':'c-o','Trip BHA':'c-p','Circulation':'c-c','Connection':'c-y'};
+  var ar=avgRop(),lr=lvv('rop'),arv=ar!==null?ar:(lr===null?null:toFt(lr));
+  var LV=[T('lv','Mode',md.toUpperCase(),MC[md]||'c-k','w2'),T('lv','Block Pos ('+unit+')',F(lvv('blk'),2),'c-y'),T('lv','SPP (psi)',F(lvv('spp'),0),'c-r'),T('lv','Avg ROP ('+unit+'/h)',arv===null?NA:F(arv*UF(),2),'c-k'),
+    T('lv','Hookload (klbf)',F(lvv('hkl'),1),'c-w'),T('lv','WOB (klbf)',F(lvv('wob'),1),'c-g'),T('lv','Torque',F(lvv('trq'),1),'c-s'),T('lv','RPM (rpm)',F(lvv('rpm'),0),'c-g')];
   var lg=sc2(lagR.get(),3),lv=0,lok=!!lg;if(lg)lg.forEach(function(r){if(r[0]<=r[1])lok=false;lv+=(r[0]*r[0]-r[1]*r[1])/1029.4*r[2]});
   var lt=null,lst=null;if(lok){if($('#lagMode').value==='gpm'){var gp=N('lagGpm');if(gp>0)lt=lv*42/gp}else{var o=N('lagOut'),sp=N('lagSpm');if(o>0&&sp>0){lst=lv/o;lt=lst/sp}}}
   var av=wa&&wa.av!==null?wa.av:null,bus=av!==null&&out?av/out:null,dst=cap>0&&out?cap/out:null;
@@ -483,10 +495,11 @@ function drawDb(){
   var ref=N('pitRef'),P=[T('pit','Active Pit Cum Vol (bbl)',pr?F(tv,2):NA,'c-y','w2'),T('pit','Active Pit G/L Vol (bbl)',pr&&ref!==null?F(tv-ref,2):NA,'c-r','w2'),T('pit','Total Capacity (bbl)',pr?F(tc,1):NA,'c-m','w2')];
   if(tanks)TL.push({k:'TANKS',sp:'tanks',w:99,h:2,html:'<div class="pits">'+tanks+'</div>'});
   var pt=tallySum('ptally'),ct=tallySum('ctally');
-  var S=[T('bha','BHA Length (ft)',comps.length?F(bl,1):NA,'c-w'),T('bha','Str Wght (klbf)',comps.length?F(bw/1000,1):NA,'c-b'),T('bha','BHA Items',comps.length?String(comps.length):NA,'c-s'),
-    T('sv','Vertical Section (ft)',sv?F(sv.vs,1):NA,'c-p'),T('sv','Max DLS (deg/100ft)',sv?F(sv.mx,2):NA,'c-p'),T('wb','Casing Count',wa?String(wa.nc):NA,'c-m'),
-    T('pt','Pipe Tally (ft)',pt.n?F(pt.t,1):NA,'c-k'),T('pt','Pipe Joints',pt.n?String(pt.n):NA,'c-k'),T('pt','Pipe Btm (ft)',pt.b!==null?F(pt.b,1):NA,'c-k'),
-    T('ct','Casing Tally (ft)',ct.n?F(ct.t,1):NA,'c-w'),T('ct','Casing Joints',ct.n?String(ct.n):NA,'c-w'),T('ct','Casing Btm (ft)',ct.b!==null?F(ct.b,1):NA,'c-w')];
+  var S=[T('bha','BHA Length ('+unit+')',comps.length?F(bl*UF(),1):NA,'c-w'),T('bha','Str Wght (klbf)',comps.length?F(bw/1000,1):NA,'c-b'),T('bha','BHA Items',comps.length?String(comps.length):NA,'c-s'),
+    T('sv','Vertical Section ('+unit+')',sv?F(sv.vs*UF(),1):NA,'c-p'),T('sv','Max DLS (deg/100ft)',sv?F(sv.mx,2):NA,'c-p'),T('wb','Casing Count',wa?String(wa.nc):NA,'c-m'),
+    T('pt','Pipe Tally ('+unit+')',pt.n?F(pt.t*UF(),1):NA,'c-k'),T('pt','Pipe Joints',pt.n?String(pt.n):NA,'c-k'),T('pt','Pipe Btm ('+unit+')',pt.b!==null?F(pt.b*UF(),1):NA,'c-k'),
+    T('ct','Casing Tally ('+unit+')',ct.n?F(ct.t*UF(),1):NA,'c-w'),T('ct','Casing Joints',ct.n?String(ct.n):NA,'c-w'),T('ct','Casing Btm ('+unit+')',ct.b!==null?F(ct.b*UF(),1):NA,'c-w')];
+  var GS=[['tg','Total Gas','units','c-r'],['c1','C1 Methane','ppm','c-o'],['c2','C2 Ethane','ppm','c-o'],['c3','C3 Propane','ppm','c-o'],['ic4','iC4','ppm','c-m'],['nc4','nC4','ppm','c-m'],['ic5','iC5','ppm','c-m'],['nc5','nC5','ppm','c-m'],['co2','CO2','%','c-c'],['h2s','H2S','ppm','c-r']].map(function(g){return T('lv',g[1]+' ('+g[2]+')',F(lvv(g[0]),g[0]==='co2'?2:1),g[3])});
   var CL={'c-k':['#1c1c1c','#f6d321'],'c-w':['#1c1c1c','#ffffff'],'c-b':['#1565d8','#ffffff'],'c-y':['#f5d90a','#1b2cc1'],'c-g':['#17a33a','#ffffff'],'c-r':['#e53935','#ffe14d'],'c-o':['#f08a4b','#ffffff'],'c-p':['#a98be0','#ffffff'],'c-m':['#9c4a4a','#ffffff'],'c-s':['#7d8590','#ffffff'],'c-c':['#0f9fc4','#ffffff']};
   var FF={mono:'ui-monospace,Consolas,monospace',serif:'Georgia,serif',cond:"'Arial Narrow','Roboto Condensed',sans-serif",imp:"Impact,'Arial Black',sans-serif"};
   var cols=LY.cols||(window.innerWidth>700?6:3),by={},order=LY.order.filter(function(k){return TL.some(function(t){return t.k===k})});
@@ -498,7 +511,7 @@ function drawDb(){
     var d=CL[t.c]||CL['c-k'];st+='background:'+(c.bg||d[0])+';color:'+(c.fc||d[1])+';';
     var vs='font-size:calc(clamp(18px,5.6vw,30px)*'+((c.fs||100)/100)+');'+(c.ff&&FF[c.ff]?'font-family:'+FF[c.ff]+';':'');
     return '<div class="'+cls+'" data-k="'+k+'" data-go="'+t.go+'" style="'+st+'"><div class="th">'+t.l+'</div><div class="tv" style="'+vs+'">'+t.v+'</div></div>'}).join('');
-  var tb='<div class="dtb"><button class="b" data-act="edit" type="button">'+(dbEdit?'✓ تم':'✎ تعديل')+'</button>';
+  var tb='<div class="dtb"><button class="b" data-act="edit" type="button">'+(dbEdit?'✓ تم':'✎ تعديل')+'</button><button class="b" data-act="unit" type="button">'+unit+' ⇄</button>';
   if(dbEdit){tb+='<span class="n" style="margin:0">أعمدة</span><select data-act="cols" style="width:auto;padding:4px">'+[2,3,4,5,6,7,8].map(function(n){return '<option'+(n===cols?' selected':'')+'>'+n+'</option>'}).join('')+'</select><button class="b" data-act="reset" type="button">إعادة الضبط</button>'}
   tb+='</div>';
   var ed='';
@@ -518,10 +531,11 @@ function drawDb(){
       '<div class="rw2"><span>المكان</span><button type="button" class="b" data-act="mv" data-v="l">◀</button><button type="button" class="b" data-act="mv" data-v="r">▶</button><button type="button" class="b" data-act="mv" data-v="u">▲</button><button type="button" class="b" data-act="mv" data-v="d">▼</button></div>'+
       '<div class="rw2"><button type="button" class="b" data-act="hide">'+(c.hide?'إظهار المربع':'إخفاء المربع')+'</button><button type="button" class="b" data-act="one">إعادة هذا المربع</button></div></div>'}}
   $('#db').innerHTML='<div class="dsh">'+tb+ed+'<div class="tg dgrid" style="--cols:'+cols+'">'+tiles+'</div></div><div class="n" style="text-align:center">'+(dbEdit?'وضع التعديل: اضغط مربعاً ثم عدّل لونه أو حجمه أو مكانه.':'اضغط أي مربع للانتقال إلى تبويبه.')+'</div>';
-  if($('#dbSch'))drawSc($('#dbSch'),document.createElement('div'),document.createElement('div'),true);
+  if($('#dbSch'))drawRig($('#dbSch'));
 }
 var dbEdit=false,dbSel=null,dbOrder=[],LY={};
 function act(a,v){
+  if(a==='unit'){setUnit(unit==='ft'?'m':'ft');return}
   if(a==='edit'){dbEdit=!dbEdit;if(!dbEdit)dbSel=null;drawDb();return}
   if(a==='reset'){if(!confirm('إعادة ضبط كل التنسيق؟'))return;store('dbLayout',{});drawDb();return}
   if(a==='cols'){LY.cols=+v}
@@ -535,13 +549,187 @@ function act(a,v){
       j=Math.max(0,Math.min(o.length-1,j));o.splice(i,1);o.splice(j,0,dbSel);LY.order=o}}
   else return;
   store('dbLayout',LY);drawDb()}
-$('#db').onclick=function(e){var el=e.target.closest?e.target.closest('[data-act]'):null;
+$('#db').onclick=function(e){var md0=e.target.closest?e.target.closest('[data-mode]'):null;if(md0&&!dbEdit){setMode(md0.getAttribute('data-mode'));return}
+  var el=e.target.closest?e.target.closest('[data-act]'):null;
   if(el&&el.tagName!=='SELECT'&&el.type!=='color'){act(el.getAttribute('data-act'),el.getAttribute('data-v'));return}
   if(el)return;
   var t=e.target.closest?e.target.closest('[data-k]'):null;
   if(t&&dbEdit){dbSel=t.getAttribute('data-k');drawDb();return}
   var g=e.target.closest?e.target.closest('[data-go]'):null;if(g&&!dbEdit)show(g.getAttribute('data-go'))};
 $('#db').onchange=function(e){var el=e.target,a=el.getAttribute&&el.getAttribute('data-act');if(a&&(el.tagName==='SELECT'||el.type==='color'))act(a,el.value)};
+/* units */
+function UF(){return unit==='m'?0.3048:1}
+function toFt(v){return unit==='m'?v/0.3048:v}
+function Dft(id){var v=num($('#'+id).value);return v===null?null:toFt(v)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function hm(t){var d=new Date(t);return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+function refreshTab(){var c=store('tab');if(c==='db')drawDb();else if(c==='sc')drawSc();else if(c==='lg')drawLg();else if(c==='lv')lvInfo()}
+function updateUL(){[].forEach.call(document.querySelectorAll('.ul'),function(e){e.textContent=unit});var s=$('#unitSel');if(s)s.value=unit}
+function setUnit(u){if(u===unit)return;var k=u==='m'?0.3048:1/0.3048;
+  ['dpTd','dpBit','dpRe','dpRet','dpLag','dpRop','lv_blk','lv_rop'].forEach(function(id){var e=$('#'+id);if(e&&e.value!==''){var v=parseFloat(e.value);if(!isNaN(v)){e.value=Math.round(v*k*100)/100;e.dispatchEvent(new Event('input',{bubbles:true}))}}});
+  unit=u;store('unit',u);updateUL();dpRes();refreshTab()}
+$('#unitSel').onchange=function(){setUnit(this.value)};
+
+/* live / gas */
+var MODES=['Drilling','Reaming','Trip IN','Trip OUT','Trip BHA','Circulation','Connection'];
+var MCOL={'Drilling':'#17a33a','Reaming':'#0f9fc4','Trip IN':'#1565d8','Trip OUT':'#f08a4b','Trip BHA':'#a98be0','Circulation':'#00acc1','Connection':'#f5d90a'};
+var LVP=[['blk','Block Pos (<span class="ul"></span>)'],['spp','SPP (psi)'],['hkl','Hookload (klbf)'],['wob','WOB (klbf)'],['trq','Torque'],['rpm','RPM (rpm)'],['rop','ROP manual (<span class="ul"></span>/h)']];
+var LVG=[['tg','Total Gas (units)'],['c1','C1 Methane (ppm)'],['c2','C2 Ethane (ppm)'],['c3','C3 Propane (ppm)'],['ic4','iC4 (ppm)'],['nc4','nC4 (ppm)'],['ic5','iC5 (ppm)'],['nc5','nC5 (ppm)'],['co2','CO2 (%)'],['h2s','H2S (ppm)']];
+function lvIn(a){return a.map(function(x){return '<div><label>'+x[1]+'</label><input id="lv_'+x[0]+'" type="number" inputmode="decimal" step="any"></div>'}).join('')}
+$('#lvP').innerHTML=lvIn(LVP);$('#lvG').innerHTML=lvIn(LVG);
+function lvv(k){return num($('#lv_'+k).value)}
+function chips(){var cur=$('#lv_mode').value;$('#lvChips').innerHTML=MODES.map(function(m){return '<button type="button" class="b" data-m="'+m+'" style="'+(m===cur?'background:'+MCOL[m]+';color:'+(m==='Connection'?'#222':'#fff')+';border-color:'+MCOL[m]:'')+'">'+m+'</button>'}).join('')}
+$('#lvChips').onclick=function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-m');if(!m)return;var i=$('#lv_mode');i.value=m;i.dispatchEvent(new Event('input',{bubbles:true}));chips()};
+function pumpSel(){var r=null;[['wbOut','wbSpm'],['lagOut','lagSpm'],['disOut','disSpm']].forEach(function(q){if(!r){var o=num($('#'+q[0]).value),s=num($('#'+q[1]).value);if(o>0&&s>0)r={out:o,spm:s}}});return r}
+function avgRop(){var L=(store('logs')||[]).filter(function(e){return e.m==='Drilling'&&e.bit!==null&&e.bit!==undefined&&e.t>Date.now()-3*3600000});
+  if(L.length<2)return null;var a=L[0],b=L[L.length-1],hr=(b.t-a.t)/3600000;if(hr<=0)return null;var v=(b.bit-a.bit)/hr;return v<0?null:v}
+function snap(){
+  var pr=sc2(pitR.get(),4),o={t:Date.now(),m:$('#lv_mode').value||'Drilling'},pt=null;
+  if(pr){pt=0;pr.slice(0,6).forEach(function(r,i){var v=r[0]*r[1]*Math.min(r[3],r[2])/5.6146;o['p'+(i+1)]=+v.toFixed(2);pt+=v});pt=+pt.toFixed(2)}
+  var ft=function(v){return v===null?null:+toFt(v).toFixed(2)},n=function(id){return num($('#'+id).value)};
+  o.td=ft(n('dpTd'));o.bit=ft(n('dpBit'));o.re=ft(n('dpRe'));o.ret=ft(n('dpRet'));o.lag=ft(n('dpLag'));o.blk=ft(lvv('blk'));o.rop=ft(lvv('rop'));
+  ['spp','hkl','wob','trq','rpm','tg','c1','c2','c3','ic4','nc4','ic5','nc5','co2','h2s'].forEach(function(k){o[k]=lvv(k)});
+  var p=pumpSel();o.spm=p?p.spm:null;o.flow=p?+(p.out*p.spm*42).toFixed(1):null;o.pt=pt;return o}
+function recSnap(){var L=store('logs')||[];L.push(snap());if(L.length>300)L=L.slice(L.length-300);store('logs',L);lvInfo()}
+function lvInfo(){var L=store('logs')||[],a=avgRop(),e=$('#lvInfo');if(!e)return;
+  e.textContent='القراءات المحفوظة: '+L.length+(L.length?' | آخر قراءة: '+hm(L[L.length-1].t):'')+' | Avg ROP: '+(a===null?'N/A (يحتاج قراءتين في وضع Drilling خلال 3 ساعات)':f(a*UF(),2)+' '+unit+'/h')}
+$('#lvSave').onclick=function(){recSnap()};
+$('#lvClr').onclick=function(){if(confirm('مسح كل قراءات السجل؟')){store('logs',[]);lvInfo()}};
+setInterval(function(){var a=lvv('auto');if(!(a>0)){var s=$('#lv_auto');a=s?num(s.value):null}if(!(a>0))return;var L=store('logs')||[],last=L.length?L[L.length-1].t:0;if(Date.now()-last>=a*60000)recSnap()},15000);
+
+/* logs window */
+var LC=[['blk','Block Pos','D'],['bit','Bit MDepth','D'],['td','Drill MDepth','D'],['re','Ream MDepth','D'],['ret','Ret MDepth','D'],['lag','Lag Depth','D'],['flow','Flow In','gpm'],['spm','SPM','stk/min'],['spp','SPP','psi'],['hkl','Hookload','klbf'],['wob','WOB','klbf'],['trq','Torque',''],['rpm','RPM','rpm'],['rop','ROP','D/h'],['pt','Pit Total','bbl'],['p1','Pit 1','bbl'],['p2','Pit 2','bbl'],['p3','Pit 3','bbl'],['p4','Pit 4','bbl'],['tg','Total Gas','u'],['c1','C1','ppm'],['c2','C2','ppm'],['c3','C3','ppm'],['ic4','iC4','ppm'],['nc4','nC4','ppm'],['ic5','iC5','ppm'],['nc5','nC5','ppm'],['co2','CO2','%'],['h2s','H2S','ppm']];
+var LCOL=['#d32f2f','#1565d8','#2e7d32','#ef6c00','#6a1b9a','#00838f','#5d4037','#c2185b'];
+var lgEdit=false,lgSel=null;
+function lgCfg(){var c=store('logCfg');if(!c||!c.tracks)c={h:520,fs:10,win:'3',tracks:[{id:'t1',t:'Depth',w:170,c:['blk','bit','td']},{id:'t2',t:'Pump',w:150,c:['flow','spm','spp']},{id:'t3',t:'Pits',w:150,c:['p1','p2','p3']},{id:'t4',t:'Gas',w:150,c:['tg','c1']},{id:'t5',t:'Drilling',w:150,c:['wob','hkl','rop']}]};return c}
+function lcDef(k){return LC.filter(function(x){return x[0]===k})[0]}
+function lcv(e,k){var v=e[k];if(v===null||v===undefined)return null;var d=lcDef(k);return d&&d[2].charAt(0)==='D'?v*UF():v}
+function lcu(d){return d[2]==='D'?unit:d[2]==='D/h'?unit+'/h':d[2]}
+function drawLg(){
+  var C=lgCfg(),all=store('logs')||[],win=C.win==='all'?0:+C.win*3600000,L=all.filter(function(e){return !win||e.t>=Date.now()-win});
+  var tb='<div class="dtb" dir="ltr"><button class="b" data-act="ledit" type="button">'+(lgEdit?'✓ تم':'✎ تعديل')+'</button><select data-act="lwin" style="width:auto;padding:4px">'+[['1','1h'],['3','3h'],['6','6h'],['12','12h'],['24','24h'],['all','All']].map(function(x){return '<option value="'+x[0]+'"'+(String(C.win)===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select><button class="b" data-act="lunit" type="button">'+unit+' ⇄</button><button class="b" data-act="lsave" type="button">+ قراءة الآن</button></div>';
+  var t0=C.tracks.filter(function(x){return x.id===lgSel})[0],ed='';
+  if(lgEdit){
+    ed='<div class="ed" dir="rtl"><div class="rw2"><span>الارتفاع</span><button type="button" class="b" data-act="lhm">−</button><b dir="ltr">'+C.h+'</b><button type="button" class="b" data-act="lhp">+</button><span>الخط</span><button type="button" class="b" data-act="lfm">−</button><b dir="ltr">'+C.fs+'</b><button type="button" class="b" data-act="lfp">+</button></div><div class="rw2"><button type="button" class="b" data-act="ladd">+ مسار جديد</button><button type="button" class="b" data-act="lreset">إعادة الضبط</button></div>';
+    if(t0){ed+='<div class="rw2"><b>'+esc(t0.t)+'</b><span>العرض</span><button type="button" class="b" data-act="lwm">−</button><b dir="ltr">'+t0.w+'</b><button type="button" class="b" data-act="lwp">+</button></div><div class="rw2"><span>المكان</span><button type="button" class="b" data-act="lmv" data-v="l">◀</button><button type="button" class="b" data-act="lmv" data-v="r">▶</button><button type="button" class="b" data-act="lhide">'+(t0.hide?'إظهار':'إخفاء')+'</button><button type="button" class="b" data-act="lren">الاسم</button><button type="button" class="b" data-act="ldel">حذف</button></div><div class="rw2" style="gap:4px 10px;direction:ltr">'+LC.map(function(d){return '<label style="font-size:12px;color:var(--tx);display:flex;gap:3px;align-items:center;margin:0"><input type="checkbox" style="width:auto" data-act="lcv" data-v="'+d[0]+'"'+(t0.c.indexOf(d[0])>=0?' checked':'')+'>'+d[1]+'</label>'}).join('')+'</div>'}
+    else ed+='<div class="n" style="margin:0">اضغط عنوان أي مسار لتعديله.</div>';
+    ed+='</div>'}
+  var out='';
+  if(!L.length){out='<div class="n">لا توجد قراءات في هذه الفترة. احفظ قراءة من تبويب Live / Gas أو بالزر أعلاه.</div>'}
+  else{
+    var fs=C.fs,lh=fs+4,vis=C.tracks.filter(function(t){return !t.hide||lgEdit}),hh=8+lh;
+    vis.forEach(function(t){hh=Math.max(hh,8+lh+t.c.length*lh*2)});
+    var ax=46,mw=8,PH=C.h,tmin=L[0].t,tmax=L[L.length-1].t;if(tmax-tmin<60000){tmin-=30000;tmax+=30000}
+    var tot=ax+mw;vis.forEach(function(t){tot+=t.w});var H=hh+PH+6,Y=function(t){return hh+(t-tmin)/(tmax-tmin)*PH};
+    var s='<rect width="'+tot+'" height="'+H+'" fill="var(--card)"/>';
+    for(var i=0;i<=5;i++){var tt=tmin+(tmax-tmin)*i/5,yy=Y(tt);s+='<line x1="'+ax+'" y1="'+yy+'" x2="'+tot+'" y2="'+yy+'" stroke="#999" stroke-opacity=".35" stroke-width=".6"/><text x="'+(ax-3)+'" y="'+(yy+3)+'" font-size="'+fs+'" text-anchor="end" fill="currentColor">'+hm(tt)+'</text>'}
+    L.forEach(function(e,i){var y1=Y(e.t),y2=i<L.length-1?Y(L[i+1].t):y1+6;s+='<rect x="'+ax+'" y="'+y1+'" width="'+mw+'" height="'+Math.max(2,y2-y1)+'" fill="'+(MCOL[e.m]||'#888')+'"/>'});
+    var x=ax+mw;
+    vis.forEach(function(t){
+      var hd='<g data-tr="'+t.id+'"><rect x="'+x+'" y="0" width="'+t.w+'" height="'+hh+'" fill="var(--bg)" stroke="'+(lgSel===t.id?'#ff9800':'currentColor')+'" stroke-width="'+(lgSel===t.id?2.5:.8)+'" opacity="'+(t.hide?.4:1)+'"/><text x="'+(x+t.w/2)+'" y="'+(lh-1)+'" font-size="'+fs+'" font-weight="700" text-anchor="middle" fill="currentColor">'+esc(t.t)+'</text>';
+      var body='<rect x="'+x+'" y="'+hh+'" width="'+t.w+'" height="'+PH+'" fill="none" stroke="currentColor" stroke-width=".8"/>';
+      for(var g=1;g<4;g++)body+='<line x1="'+(x+t.w*g/4)+'" y1="'+hh+'" x2="'+(x+t.w*g/4)+'" y2="'+(hh+PH)+'" stroke="#999" stroke-opacity=".35" stroke-width=".6"/>';
+      t.c.forEach(function(k,ci){var d=lcDef(k);if(!d)return;var col=LCOL[ci%LCOL.length],vals=L.map(function(e){return lcv(e,k)}),nn=vals.filter(function(v){return v!==null}),lo=Infinity,hi=-Infinity;
+        nn.forEach(function(v){if(v<lo)lo=v;if(v>hi)hi=v});
+        if(!nn.length){lo=0;hi=1}else if(lo===hi){lo-=1;hi+=1}else{var pd=(hi-lo)*.05;lo-=pd;hi+=pd}
+        var lastv=nn.length?nn[nn.length-1]:null,base=lh+4+ci*2*lh;
+        hd+='<text x="'+(x+4)+'" y="'+(base+fs)+'" font-size="'+fs+'" font-weight="600" fill="'+col+'">'+d[1]+' '+(lastv===null?'-':f(lastv,Math.abs(lastv)<100?2:0))+' '+lcu(d)+'</text><text x="'+(x+4)+'" y="'+(base+lh+fs-2)+'" font-size="'+(fs-2)+'" fill="currentColor" opacity=".6">'+f(lo,0)+' – '+f(hi,0)+'</text>';
+        var pth='',pen=false;
+        vals.forEach(function(v,i){if(v===null){pen=false;return}var px=x+4+(v-lo)/(hi-lo)*(t.w-8);pth+=(pen?'L':'M')+px.toFixed(1)+' '+Y(L[i].t).toFixed(1)+' ';pen=true});
+        body+='<path d="'+pth+'" fill="none" stroke="'+col+'" stroke-width="1.5"/>';
+        if(nn.length===1){vals.forEach(function(v,i){if(v!==null)body+='<circle cx="'+(x+4+(v-lo)/(hi-lo)*(t.w-8))+'" cy="'+Y(L[i].t)+'" r="3" fill="'+col+'"/>'})}});
+      s+=body+hd+'</g>';x+=t.w});
+    out='<svg width="'+tot+'" height="'+H+'" style="color:var(--tx);display:block" role="img" aria-label="Logs">'+s+'</svg><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;direction:ltr">'+MODES.map(function(m){return '<span class="n" style="margin:0"><i style="display:inline-block;width:10px;height:10px;background:'+MCOL[m]+';margin-right:3px"></i>'+m+'</span>'}).join('')+'</div>'}
+  $('#lg').innerHTML=tb+ed+'<div class="card" style="overflow-x:auto;padding:6px">'+out+'</div>';
+}
+function lact(a,v,chk){var C=lgCfg(),t=C.tracks.filter(function(x){return x.id===lgSel})[0];
+  if(a==='ledit'){lgEdit=!lgEdit;if(!lgEdit)lgSel=null;drawLg();return}
+  if(a==='lunit'){setUnit(unit==='ft'?'m':'ft');return}
+  if(a==='lsave'){recSnap();drawLg();return}
+  if(a==='lwin')C.win=v;
+  else if(a==='lhm')C.h=Math.max(200,C.h-60);else if(a==='lhp')C.h=Math.min(1400,C.h+60);
+  else if(a==='lfm')C.fs=Math.max(8,C.fs-1);else if(a==='lfp')C.fs=Math.min(18,C.fs+1);
+  else if(a==='ladd'){var id='t'+Date.now();C.tracks.push({id:id,t:'Track',w:150,c:[]});lgSel=id}
+  else if(a==='lreset'){if(!confirm('إعادة ضبط تنسيق اللوغ؟'))return;store('logCfg',null);lgSel=null;drawLg();return}
+  else if(t){
+    if(a==='lwm')t.w=Math.max(80,t.w-20);else if(a==='lwp')t.w=Math.min(420,t.w+20);
+    else if(a==='lhide')t.hide=!t.hide;
+    else if(a==='lren'){var nm=prompt('اسم المسار',t.t);if(nm)t.t=nm}
+    else if(a==='ldel'){C.tracks=C.tracks.filter(function(x){return x!==t});lgSel=null}
+    else if(a==='lmv'){var i=C.tracks.indexOf(t),j=Math.max(0,Math.min(C.tracks.length-1,v==='l'?i-1:i+1));C.tracks.splice(i,1);C.tracks.splice(j,0,t)}
+    else if(a==='lcv'){var q=t.c.indexOf(v);if(chk&&q<0)t.c.push(v);else if(!chk&&q>=0)t.c.splice(q,1)}}
+  else return;
+  store('logCfg',C);drawLg()}
+$('#lg').onclick=function(e){var el=e.target.closest?e.target.closest('[data-act]'):null;
+  if(el&&el.tagName!=='SELECT'&&el.type!=='checkbox'){lact(el.getAttribute('data-act'),el.getAttribute('data-v'));return}
+  if(el)return;var t=e.target.closest?e.target.closest('[data-tr]'):null;if(t&&lgEdit){lgSel=t.getAttribute('data-tr');drawLg()}};
+$('#lg').onchange=function(e){var el=e.target,a=el.getAttribute&&el.getAttribute('data-act');if(!a)return;
+  if(el.tagName==='SELECT')lact(a,el.value);else if(el.type==='checkbox')lact(a,el.getAttribute('data-v'),el.checked)};
+
+/* rig-style main schematic */
+function arrowSvg(x,y,dir,col,s,amp){var u=dir==='up'?-1:1,pts=[[x-s,y],[x,y+u*1.5*s],[x+s,y],[x+.45*s,y],[x+.45*s,y-u*1.7*s],[x-.45*s,y-u*1.7*s],[x-.45*s,y]];
+  return '<g><animateTransform attributeName="transform" type="translate" values="0 '+(-u*amp)+';0 '+(u*amp)+';0 '+(-u*amp)+'" dur="1.6s" repeatCount="indefinite"/><polygon points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' ')+'" fill="'+col+'" stroke="#222" stroke-width="0.8" stroke-linejoin="round"/></g>'}
+function olt(x,y,t,sz,col,an){var a=an?' text-anchor="'+an+'"':'';return '<text x="'+x+'" y="'+y+'" font-size="'+sz+'" font-weight="700"'+a+' fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round">'+t+'</text><text x="'+x+'" y="'+y+'" font-size="'+sz+'" font-weight="700"'+a+' fill="'+col+'">'+t+'</text>'}
+function setMode(m){var i=$('#lv_mode');i.value=m;i.dispatchEvent(new Event('input',{bubbles:true}));chips();if(store('tab')==='db')drawDb()}
+function drawRig(box){
+  var rows=[];try{rows=wbR.get().filter(function(r){return r[0]!==null&&r[1]!==null})}catch(e){}
+  var secs=[],p=0;rows.forEach(function(r){if(r[1]>p&&r[0]>0){secs.push({id:r[0],a:p,b:r[1]});p=r[1]}});
+  var G=function(id){var v=num($('#'+id).value);return v===null?null:toFt(v)},td=G('dpTd'),bit=G('dpBit');if(bit===null)bit=num($('#wbBit').value);
+  var blk=lvv('blk'),blkFt=blk===null?null:toFt(blk),comps=(store('bha')||{c:[]}).c,md=$('#lv_mode').value||'Drilling';
+  var oh=$('#scLast').value==='oh';
+  if(!secs.length){secs=[{id:12,a:0,b:Math.max(td||bit||1000,1)*.3},{id:8.5,a:Math.max(td||bit||1000,1)*.3,b:Math.max(td||bit||1000,1)}];oh=true}
+  var maxD=Math.max(1,secs[secs.length-1].b,td||0,bit||0),idMax=Math.max.apply(null,secs.map(function(q){return q.id}));
+  var W=200,H=440,cx=100,sky0=118,tbl=240,g0=244,TDy=424,sy=function(d){return g0+Math.min(1,d/maxD)*(TDy-g0)};
+  var s='<defs><linearGradient id="rgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb3e8"/><stop offset="1" stop-color="#d4eefb"/></linearGradient><linearGradient id="rgPipe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa0a6"/><stop offset=".5" stop-color="#f4f4f4"/><stop offset="1" stop-color="#9aa0a6"/></linearGradient><linearGradient id="rgOff" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6bd0"/><stop offset="1" stop-color="#14397a"/></linearGradient></defs>';
+  /* header + mode list (click to change mode) */
+  s+='<rect x="4" y="2" width="192" height="16" rx="3" fill="var(--bg)" stroke="currentColor" stroke-width=".8"/><text x="100" y="14" font-size="11" font-weight="700" text-anchor="middle" fill="'+(MCOL[md]||'currentColor')+'">MODE: '+md.toUpperCase()+'</text>';
+  ['Trip IN','Trip OUT','Trip BHA','Circulation','Connection','Drilling','Reaming'].forEach(function(m,i){var y=24+i*13.5,on=m===md;
+    s+='<g data-mode="'+m+'" style="cursor:pointer"><rect x="8" y="'+y+'" width="14" height="10" rx="1.5" fill="'+(on?MCOL[m]:'url(#rgOff)')+'" stroke="'+(on?'currentColor':'#0b2a66')+'" stroke-width="'+(on?1.6:.8)+'"/><text x="28" y="'+(y+9)+'" font-size="10.5" font-weight="'+(on?800:600)+'" fill="currentColor">'+m+'</text><rect x="4" y="'+(y-1)+'" width="192" height="12.5" fill="transparent"/></g>'});
+  /* sky + derrick */
+  s+='<rect x="20" y="'+sky0+'" width="160" height="'+(tbl-sky0)+'" fill="url(#rgSky)"/>';
+  var xl=function(y){return 86-(y-132)*(30/108)},xr=function(y){return 200-xl(y)},lv=[132,170,206,238];
+  for(var i=0;i<lv.length-1;i++){var a=lv[i],b=lv[i+1];s+='<line x1="'+xl(a)+'" y1="'+a+'" x2="'+xr(b)+'" y2="'+b+'" stroke="#111" stroke-width="1.2"/><line x1="'+xr(a)+'" y1="'+a+'" x2="'+xl(b)+'" y2="'+b+'" stroke="#111" stroke-width="1.2"/>'}
+  s+='<line x1="'+xl(132)+'" y1="132" x2="'+xl(238)+'" y2="238" stroke="#111" stroke-width="3"/><line x1="'+xr(132)+'" y1="132" x2="'+xr(238)+'" y2="238" stroke="#111" stroke-width="3"/>';
+  [170,206].forEach(function(y){s+='<rect x="'+(xl(y)-3)+'" y="'+(y-2)+'" width="'+(xr(y)-xl(y)+6)+'" height="4" fill="#d8d8d8" stroke="#555" stroke-width=".6"/>'});
+  s+='<rect x="76" y="122" width="48" height="10" rx="2" fill="#cfcfcf" stroke="#555" stroke-width=".8"/>';
+  /* block + hook (height follows Block Pos) */
+  var bY=blkFt===null?168:212-Math.max(0,Math.min(1,blkFt/130))*78;
+  s+='<line x1="92" y1="132" x2="92" y2="'+(bY-14)+'" stroke="#333" stroke-width=".8"/><line x1="108" y1="132" x2="108" y2="'+(bY-14)+'" stroke="#333" stroke-width=".8"/>';
+  s+='<ellipse cx="100" cy="'+bY+'" rx="11" ry="15" fill="#e53935" stroke="#8b0000" stroke-width="1"/><path d="M93 '+(bY+13)+' q7 11 14 0" fill="none" stroke="#e53935" stroke-width="3"/>';
+  /* ground */
+  s+='<rect x="20" y="'+g0+'" width="160" height="'+(H-4-g0)+'" fill="#a5532a"/>';
+  for(var k=0;k<70;k++){var rx=22+((k*53)%156),ry=g0+4+((k*37)%(H-g0-12));s+='<circle cx="'+rx+'" cy="'+ry+'" r="'+(1+(k%3)*.6)+'" fill="'+(k%2?'#7a3b1a':'#c47a45')+'" opacity=".6"/>'}
+  /* wellbore: nested casings, mud inside */
+  var nC=secs.length-(oh?1:0),inner=null;
+  secs.forEach(function(q,i){var hw=Math.max(16,q.id/idMax*62),isO=oh&&i===secs.length-1,y1=sy(q.a),y2=sy(q.b);inner=hw;
+    s+='<rect x="'+(cx-hw+(isO?0:4))+'" y="'+y1+'" width="'+(2*hw-(isO?0:8))+'" height="'+(y2-y1)+'" fill="#2a1a14"/>';
+    if(!isO){s+='<rect x="'+(cx-hw)+'" y="'+g0+'" width="4" height="'+(y2-g0)+'" fill="#c9ccd1" stroke="#777" stroke-width=".5"/><rect x="'+(cx+hw-4)+'" y="'+g0+'" width="4" height="'+(y2-g0)+'" fill="#c9ccd1" stroke="#777" stroke-width=".5"/>'+
+      '<polygon points="'+(cx-hw-4)+','+y2+' '+(cx-hw+4)+','+y2+' '+(cx-hw+4)+','+(y2-6)+'" fill="#c9ccd1" stroke="#777" stroke-width=".5"/><polygon points="'+(cx+hw+4)+','+y2+' '+(cx+hw-4)+','+y2+' '+(cx+hw-4)+','+(y2-6)+'" fill="#c9ccd1" stroke="#777" stroke-width=".5"/>';
+      s+='<circle cx="'+(cx+hw+11)+'" cy="'+(y2-6)+'" r="6" fill="#fff" stroke="#222" stroke-width=".8"/><text x="'+(cx+hw+11)+'" y="'+(y2-2.5)+'" font-size="8.5" font-weight="700" text-anchor="middle" fill="#111">'+(i+1)+'</text>'}});
+  var hwI=inner||20;
+  /* rotary table + slips */
+  s+='<rect x="14" y="'+tbl+'" width="172" height="5" fill="#d0d0d0" stroke="#666" stroke-width=".8"/>';
+  if(md==='Connection')s+='<polygon points="80,'+(tbl+1)+' 95,'+(tbl+1)+' 95,'+(tbl-13)+' 86,'+(tbl-13)+'" fill="#e53935" stroke="#7a0000" stroke-width="1"/><polygon points="120,'+(tbl+1)+' 105,'+(tbl+1)+' 105,'+(tbl-13)+' 114,'+(tbl-13)+'" fill="#e53935" stroke="#7a0000" stroke-width="1"/>'+olt(cx,tbl-17,'SLIPS',9,'#fff','middle');
+  /* string, BHA, bit */
+  var bitY=bit===null?TDy-14:Math.min(TDy-12,g0+8+Math.min(1,bit/maxD)*(TDy-g0-22));
+  s+='<rect x="96" y="'+(bY+22)+'" width="8" height="'+(bitY-bY-22)+'" fill="url(#rgPipe)" stroke="#777" stroke-width=".5"/>';
+  if(comps.length){var bl=Math.min(70,18+comps.length*6);s+='<rect x="94" y="'+(bitY-bl)+'" width="12" height="'+bl+'" fill="'+(md==='Trip BHA'?'#f08a4b':'#7f8c8d')+'" stroke="#333" stroke-width=".6"/>'}
+  s+='<polygon points="94,'+bitY+' 106,'+bitY+' 103,'+(bitY+8)+' 97,'+(bitY+8)+'" fill="#d9534f" stroke="#222" stroke-width=".6"/>';
+  /* motion arrows by mode */
+  var bl2=comps.length?Math.min(70,18+comps.length*6):0,top0=g0+22,bot0=bitY-bl2-14,span=bot0-top0,na=Math.max(span>=18?1:0,Math.min(3,Math.floor(span/36))),ays=[],ac=['#ffffff','#1e88e5','#bdbdbd'];
+  for(var q=0;q<na;q++)ays.push(top0+span*(q+.5)/na);
+  if(md==='Trip IN')ays.forEach(function(y,i){s+=arrowSvg(cx,y,'down',ac[i],10,6)});
+  else if(md==='Trip OUT'||md==='Trip BHA')ays.forEach(function(y,i){s+=arrowSvg(cx,y+8,'up',ac[i],10,6)});
+  else if(md==='Circulation'||md==='Drilling'||md==='Reaming'){
+    var off=Math.max(12,Math.min(hwI-14,(hwI+4)/2+4));
+    ays.forEach(function(y){s+=arrowSvg(cx,y-4,'down','#1e88e5',6,5);s+=arrowSvg(cx-off,y+10,'up','#4fc3f7',6,5);s+=arrowSvg(cx+off,y+10,'up','#4fc3f7',6,5)});
+    if(md!=='Circulation')s+=olt(cx+14,tbl-4,'↻',16,'#fff')}
+  /* labels */
+  var u=function(v){return f(v*UF(),0)+' '+unit};
+  s+='<text x="112" y="40" font-size="10" font-weight="700" fill="currentColor">Casing: '+nC+'</text><text x="112" y="56" font-size="10" font-weight="700" fill="currentColor">BIT '+(bit===null?'N/A':u(bit))+'</text><text x="112" y="72" font-size="10" font-weight="700" fill="currentColor">TD '+(td===null?'N/A':u(td))+'</text>';
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="color:var(--tx);display:block" role="img" aria-label="رسم البرج والبئر">'+s+'</svg>';
+}
+
 /* settings */
 var cf=store('cfg')||{};
 function fill(c){$('#cIp').value=c.ip||'';$('#cPort').value=c.port||1433;$('#cUser').value=c.user||'';$('#cPass').value=c.pass||'';$('#cDb').value=c.db||'';$('#cSip').value=c.sip||'';$('#cSport').value=c.sport||3000;$('#cKey').value=c.key||''}
@@ -556,6 +744,16 @@ $('#cPing').onclick=function(){var c=formCfg();if(!c.ip){msg('أدخل Server IP
   api('/ping',{},c).then(function(r){setSync('ok');msg('نجح الاتصال ✔  '+(r.version||'')+'  |  Database: '+r.db)}).catch(function(e){setSync('fail');msg('فشل: '+errTxt(e))})};
 $('#cPull').onclick=function(){if(!saveCfg())return;msg('جارٍ التحميل...');loadRemote().then(function(s){if(s==='ok'){msg('تم التحميل. سيُعاد تشغيل الصفحة.');setTimeout(function(){location.reload()},800)}else{setSync(s);msg('تعذر التحميل. جرّب Ping لمعرفة السبب.')}})};
 setSync(window.__sync||'off');
+/* persist simple fields */
+var FS='input[id^=lag],select[id^=lag],input[id^=dis],input[id^=wb],input[id^=sv],input[id^=dp],select[id^=sc],input[id^=pit],input[id^=lv_],select[id^=lv_]';
+var form=store('form')||{};
+document.querySelectorAll(FS).forEach(function(e){if(form[e.id]!==undefined)e.value=form[e.id]});
+if($('#lagMode').onchange)$('#lagMode').onchange.call($('#lagMode'));
+document.querySelector('main').addEventListener('change',function(e){if(e.target.id&&e.target.matches(FS)){form[e.target.id]=e.target.value;store('form',form)}});
+document.querySelector('main').addEventListener('input',function(e){if(e.target.id&&e.target.matches(FS)){form[e.target.id]=e.target.value;store('form',form)}});
+updateUL();chips();dpRes();lvInfo();
+var last=store('tab');show(last&&T.some(function(t){return t[0]===last})?last:'db');
+
 
 }
 loadRemote().then(function(s){window.__sync=s;boot()});
