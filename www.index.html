@@ -30,12 +30,18 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600;
 b.v{direction:ltr}
 .n{font-size:12px;color:var(--mut);margin-top:6px}
 .tl{display:grid;grid-template-columns:34px 1fr 1fr 34px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd);direction:ltr;text-align:center;font-size:15px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.dcol{display:grid;grid-auto-rows:1fr;gap:8px}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;text-align:center;cursor:pointer;display:flex;flex-direction:column;justify-content:center}
+.tg .tile{min-height:96px}.sch{padding:4px;display:block}.sch svg{width:100%;height:auto}
+.tt{font-size:11px;color:var(--mut)}.tb{font-size:19px;font-weight:700;margin:2px 0;direction:ltr}.ts{font-size:11px;color:var(--mut);direction:ltr}
 .res{display:none}.res.on{display:block}
 </style>
 </head>
 <body>
-<nav id="nav"></nav>
+<nav id="nav"></nav><div id="sync" style="text-align:center;font-size:12px;padding:4px;background:var(--hd);color:#cfd9e6">● محلي</div>
 <main>
+<section id="db"></section>
 
 <section id="lag">
 <div class="card"><h2>مقاطع الحلقة (Annulus)</h2><div id="lagRows"></div>
@@ -93,20 +99,66 @@ b.v{direction:ltr}
 <button class="p" id="svGo" type="button">احسب المسار</button>
 <div class="card res" id="svRes" style="margin-top:12px"></div>
 </section>
+<section id="dp">
+<div class="card"><h2>الأعماق (ft)</h2><div class="g">
+<div><label>Total depth (TD)</label><input id="dpTd" type="number" inputmode="decimal" step="any"></div>
+<div><label>Bit depth</label><input id="dpBit" type="number" inputmode="decimal" step="any"></div>
+<div><label>Reaming depth</label><input id="dpRe" type="number" inputmode="decimal" step="any"></div>
+<div><label>Return depth</label><input id="dpRet" type="number" inputmode="decimal" step="any"></div>
+<div><label>Lag depth</label><input id="dpLag" type="number" inputmode="decimal" step="any"></div></div></div>
+<div class="card"><h2>حساب Lag depth</h2><div class="g">
+<div><label>ROP (ft/hr)</label><input id="dpRop" type="number" inputmode="decimal" step="any"></div>
+<div><label>Lag time (min)</label><input id="dpLt" type="number" inputmode="decimal" step="any"></div></div>
+<button class="p" id="dpCalc" type="button" style="margin-top:8px">احسب Lag depth من الـ Bit depth</button>
+<div class="n">Lag depth = Bit depth − (ROP × Lag time ÷ 60). يُملأ Lag time تلقائياً بعد حساب تبويب Lag Time أو Wellbore، ويمكنك تعديله.</div></div>
+<div class="card"><h2>الفروقات</h2><div id="dpRes"></div></div>
+<button class="b" id="dpClr" type="button" style="width:100%">مسح كل الأعماق</button>
+</section>
+<section id="sc">
+<div class="card"><h2>شكل البئر (Schematic)</h2>
+<div class="g"><div><label>آخر مقطع في Wellbore</label><select id="scLast"><option value="oh">حفرة مفتوحة (Open hole)</option><option value="csg">Casing</option></select></div>
+<div style="display:flex;align-items:flex-end"><button class="b" id="scGo" type="button" style="width:100%">تحديث الرسم</button></div></div>
+<div id="scSvg" style="margin-top:8px"></div><div id="scLg" class="n"></div></div>
+<div class="card"><h2>تفصيل الـ BHA (من الـ bit إلى الأعلى)</h2><div id="scBha"></div><div class="n">الرسم تخطيطي: العرض يتناسب مع OD، والارتفاع ثابت لكل عنصر.</div></div>
+</section>
 <section id="pt"></section>
 <section id="ct"></section>
+<section id="cfg">
+<div class="card"><h2>الاتصال بقاعدة البيانات (SQL Server عبر خدمة API)</h2><div class="g">
+<div><label>IP address</label><input id="cIp" type="text" inputmode="decimal" placeholder="192.168.1.20"></div>
+<div><label>Port</label><input id="cPort" type="number" value="3000"></div>
+<div><label>Database name</label><input id="cDb" type="text" placeholder="RigTools"></div>
+<div><label>API key</label><input id="cKey" type="password"></div></div>
+<div class="g" style="margin-top:8px"><button class="b" id="cSave" type="button">حفظ الإعدادات</button><button class="b" id="cTest" type="button">اختبار الاتصال</button></div>
+<button class="b" id="cPull" type="button" style="width:100%;margin-top:8px">تحميل البيانات من الخادم الآن</button>
+<div class="n" id="cMsg">اترك IP فارغاً للعمل محلياً بدون قاعدة بيانات.</div></div>
+</section>
 
 </main>
 <script>
 var $=function(s,r){return (r||document).querySelector(s)};
 function f(x,n){n=n==null?1:n;return isFinite(x)?x.toLocaleString('en-US',{maximumFractionDigits:n,minimumFractionDigits:n}):'-'}
 function num(v){var x=parseFloat(v);return isNaN(x)?null:x}
-function store(k,v){try{if(v===undefined){return JSON.parse(localStorage.getItem(k))}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+var LOCAL={tab:1,cfg:1,dirty:1},pend={},tm=null;
+function setSync(s){var e=document.getElementById('sync');if(e){e.textContent=s==='ok'?'● متصل':s==='off'?'● محلي':'● فشل';e.style.color=s==='ok'?'#4ad08f':s==='off'?'#cfd9e6':'#ff8a80'}}
+function api(path,o){o=o||{};var c=JSON.parse(localStorage.getItem('cfg')||'null');if(!c||!c.ip)return Promise.reject('no cfg');
+  var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},o.t||5000);
+  return fetch('http://'+c.ip+':'+(c.port||3000)+path,{method:o.m||'GET',headers:{'Content-Type':'application/json','x-api-key':c.key||'','x-db':c.db||''},body:o.b,signal:ctl?ctl.signal:undefined}).then(function(r){clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function dirty(k,on){try{var d=JSON.parse(localStorage.getItem('dirty')||'{}');if(on)d[k]=1;else delete d[k];localStorage.setItem('dirty',JSON.stringify(d))}catch(e){}}
+function flush(){var ks=Object.keys(pend);ks.forEach(function(k){var v=pend[k];delete pend[k];api('/data/'+encodeURIComponent(k),{m:'PUT',b:JSON.stringify({value:JSON.stringify(v)})}).then(function(){dirty(k,0);setSync('ok')}).catch(function(){dirty(k,1);setSync('fail')})})}
+function push(k,v){if(!localStorage.getItem('cfg'))return;dirty(k,1);pend[k]=v;clearTimeout(tm);tm=setTimeout(flush,700)}
+function store(k,v){try{if(v===undefined){return JSON.parse(localStorage.getItem(k))}localStorage.setItem(k,JSON.stringify(v));if(!LOCAL[k])push(k,v)}catch(e){return null}}
+function loadRemote(){var c=null;try{c=JSON.parse(localStorage.getItem('cfg')||'null')}catch(e){}
+  if(!c||!c.ip)return Promise.resolve('off');
+  return api('/data',{t:4000}).then(function(d){var dr=JSON.parse(localStorage.getItem('dirty')||'{}');
+    Object.keys(d).forEach(function(k){if(!dr[k]&&!LOCAL[k])localStorage.setItem(k,d[k])});
+    Object.keys(dr).forEach(function(k){var v=localStorage.getItem(k);if(v!==null)pend[k]=JSON.parse(v)});flush();return 'ok'}).catch(function(){return 'fail'})}
 
-var T=[['lag','Lag Time'],['dis','Displacement'],['pit','Pit Tanks'],['bha','BHA / String'],['wb','Wellbore'],['sv','Survey'],['pt','Pipe Tally'],['ct','Casing Tally']];
+function boot(){
+var T=[['db','Dashboard'],['lag','Lag Time'],['dis','Displacement'],['pit','Pit Tanks'],['bha','BHA / String'],['wb','Wellbore'],['sv','Survey'],['dp','Depths'],['sc','Schematic'],['pt','Pipe Tally'],['ct','Casing Tally'],['cfg','Settings']];
 var nav=$('#nav');
 T.forEach(function(t,i){var b=document.createElement('button');b.textContent=t[1];b.onclick=function(){show(t[0])};b.id='t_'+t[0];nav.appendChild(b)});
-function show(id){T.forEach(function(t){$('#'+t[0]).classList.toggle('on',t[0]===id);$('#t_'+t[0]).classList.toggle('on',t[0]===id)});window.scrollTo(0,0);store('tab',id)}
+function show(id){T.forEach(function(t){$('#'+t[0]).classList.toggle('on',t[0]===id);$('#t_'+t[0]).classList.toggle('on',t[0]===id)});window.scrollTo(0,0);if(id==='sc')drawSc();if(id==='db')drawDb();store('tab',id)}
 
 function Rows(el,labels,def,key){
   var n=labels.length,cols='repeat('+n+',1fr) 34px';
@@ -142,7 +194,7 @@ $('#lagGo').onclick=function(){run(function(){
   var L=[['Annular volume (bbl)',f(vol)]],t,st;
   if($('#lagMode').value==='gpm'){t=vol*42/pos(num($('#lagGpm').value),'GPM')}
   else{var o=pos(num($('#lagOut').value),'Pump output'),s=pos(num($('#lagSpm').value),'SPM');st=vol/o;t=st/s;L.unshift(['Lag strokes',f(st,0)])}
-  L.unshift(['Lag time',f(t)+' min',1]);L.push(['Total length (ft)',f(len,0)]);L.note='تقدير نظري: لا يشمل التآكل أو انزلاق القطع.';out('lagRes',L)})};
+  setLt(t);L.unshift(['Lag time',f(t)+' min',1]);L.push(['Total length (ft)',f(len,0)]);L.note='تقدير نظري: لا يشمل التآكل أو انزلاق القطع.';out('lagRes',L)})};
 
 /* Displacement */
 var disR=Rows($('#disRows'),['ID (in)','Length (ft)'],[[4.276,9000],[8.835,1000]],'disRows');
@@ -212,7 +264,7 @@ $('#wbGo').onclick=function(){run(function(){
     av+=(hs.id*hs.id-od*od)/1029.4*(b-a)}
   var L=[['Annular volume (bbl)',f(av),1],['Wellbore volume (bbl)',f(wv)],['String length (ft)',f(c,1)]];
   var o=num($('#wbOut').value),s=num($('#wbSpm').value);
-  if(o>0&&s>0){L.splice(1,0,['Lag strokes',f(av/o,0)],['Lag time (min)',f(av/o/s)])}
+  if(o>0&&s>0){setLt(av/o/s);L.splice(1,0,['Lag strokes',f(av/o,0)],['Lag time (min)',f(av/o/s)])}
   var n=[];if(!comps.length)n.push('لم تُدخل عناصر في تبويب BHA / String.');
   else if(unc>0.5)n.push('الجزء من البئر بدون سلسلة: '+f(unc,0)+' ft (حُسب كحفرة فارغة). أضف Pipe حتى السطح.');
   if(c>bd)n.push('طول السلسلة أكبر من عمق الـ bit.');
@@ -277,7 +329,137 @@ function Tally(el,key,ph){
 Tally($('#pt'),'ptally','Drill pipe 5 in, S-135');
 Tally($('#ct'),'ctally','Casing 9-5/8 in, 47 ppf, L80');
 
-var last=store('tab');show(last&&T.some(function(t){return t[0]===last})?last:'lag');
+var last=store('tab');show(last&&T.some(function(t){return t[0]===last})?last:'db');
+/* persist simple fields */
+var FS='input[id^=lag],select[id^=lag],input[id^=dis],input[id^=wb],input[id^=sv],input[id^=dp],select[id^=sc]';
+var form=store('form')||{};
+document.querySelectorAll(FS).forEach(function(e){if(form[e.id]!==undefined)e.value=form[e.id]});
+if($('#lagMode').onchange)$('#lagMode').onchange.call($('#lagMode'));
+document.querySelector('main').addEventListener('change',function(e){if(e.target.id&&e.target.matches(FS)){form[e.target.id]=e.target.value;store('form',form)}});
+document.querySelector('main').addEventListener('input',function(e){if(e.target.id&&e.target.matches(FS)){form[e.target.id]=e.target.value;store('form',form)}});
+/* depths */
+function setLt(t){var e=$('#dpLt');if(!e)return;e.value=Math.round(t*10)/10;e.dispatchEvent(new Event('input',{bubbles:true}))}
+function dpRes(){
+  var g=function(id){return num($('#'+id).value)},td=g('dpTd'),bit=g('dpBit'),re=g('dpRe'),lg=g('dpLag'),L=[];
+  function d(l,a,b){if(a!==null&&b!==null)L.push('<div class="r"><span>'+l+'</span><b class="v">'+f(a-b,1)+' ft</b></div>')}
+  d('TD − Bit depth',td,bit);d('Bit depth − Reaming depth',bit,re);d('Bit depth − Lag depth',bit,lg);d('TD − Lag depth',td,lg);
+  $('#dpRes').innerHTML=L.join('')||'<div class="n">أدخل أعماقاً لتظهر الفروقات.</div>'}
+$('#dp').addEventListener('input',dpRes);
+$('#dpCalc').onclick=function(){var bit=num($('#dpBit').value),rop=num($('#dpRop').value),lt=num($('#dpLt').value);
+  if(bit===null||rop===null||lt===null){alert('أدخل Bit depth وROP وLag time');return}
+  var v=Math.max(0,bit-rop*lt/60);$('#dpLag').value=Math.round(v*10)/10;$('#dpLag').dispatchEvent(new Event('input',{bubbles:true}))};
+$('#dpClr').onclick=function(){if(confirm('مسح كل الأعماق؟')){['dpTd','dpBit','dpRe','dpRet','dpLag','dpRop','dpLt'].forEach(function(id){$('#'+id).value='';form[id]='';});store('form',form);dpRes()}};
+dpRes();
+/* schematic */
+var COL={'Bit':'#d9534f','Motor':'#8e44ad','RSS':'#6c3483','Bent Sub':'#e67e22','Float Sub':'#16a085','Stabilizer':'#2e86c1','NMDC':'#566573','MWD/LWD':'#d4ac0d','Crossover (XO)':'#a04000','HWDP':'#1abc9c','Jar':'#c0392b','Hole Opener':'#d35400','Other':'#95a5a6','Pipe':'#5d6d7e','Casing':'#2c3e50','Conductor Pipe':'#34495e','Liner':'#7b7d7d'};
+function drawSc(B1,LG1,BH1,mini){
+  var rows=[];try{rows=wbR.get().filter(function(r){return r[0]!==null&&r[1]!==null})}catch(e){}
+  var secs=[],p=0;rows.forEach(function(r){if(r[1]>p&&r[0]>0){secs.push({id:r[0],a:p,b:r[1]});p=r[1]}});
+  var G=function(id){return num($('#'+id).value)},td=G('dpTd'),bit=G('dpBit');if(bit===null)bit=G('wbBit');
+  var comps=(store('bha')||{c:[]}).c,box=B1||$('#scSvg'),LGB=LG1||$('#scLg'),BHB=BH1||$('#scBha'),m=mini?1.7:1;
+  if(!secs.length){box.innerHTML='<div class="n">أدخل مقاطع البئر في تبويب Wellbore أولاً.</div>';LGB.innerHTML='';BHB.innerHTML='';return}
+  var oh=$('#scLast').value==='oh',W=360,cx=190,top=34,bot=470,maxD=Math.max(1,p,td||0,bit||0);
+  var Y=function(d){return top+d/maxD*(bot-top)};
+  var mx=Math.max.apply(null,secs.map(function(s){return s.id}).concat(comps.map(function(c){return c.o})));
+  var K=150/mx,s='';
+  if(!mini)s+='<line x1="42" y1="'+top+'" x2="42" y2="'+bot+'" stroke="currentColor" stroke-width="0.5"/>';
+  for(var t=0;t<=4;t+=(mini?4:1)){var d=maxD*t/4;s+='<text x="'+(mini?2:38)+'" y="'+(Y(d)+(mini&&t?-4:3))+'" font-size="'+9*m+'" text-anchor="'+(mini?'start':'end')+'" fill="currentColor">'+f(d,0)+'</text>'}
+  if(!mini)s+='<text x="38" y="'+(top-14)+'" font-size="9" text-anchor="end" fill="currentColor">MD ft</text>';
+  secs.forEach(function(q,i){var w=q.id*K,isO=oh&&i===secs.length-1;
+    if(isO){s+='<rect x="'+(cx-w/2)+'" y="'+Y(q.a)+'" width="'+w+'" height="'+(Y(q.b)-Y(q.a))+'" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3"/>'}
+    else{s+='<rect x="'+(cx-w/2-6)+'" y="'+Y(0)+'" width="'+(w+12)+'" height="'+(Y(q.b)-Y(0))+'" fill="#c8b48a" fill-opacity="0.55"/><rect x="'+(cx-w/2)+'" y="'+Y(0)+'" width="'+w+'" height="'+(Y(q.b)-Y(0))+'" fill="var(--card)" stroke="currentColor" stroke-width="1.4"/>'}
+    s+='<circle cx="'+(cx-w/2-17)+'" cy="'+Y(q.b)+'" r="'+8*m+'" fill="var(--card)" stroke="currentColor" stroke-width="0.8"/><text x="'+(cx-w/2-17)+'" y="'+(Y(q.b)+3.5*m)+'" font-size="'+10*m+'" text-anchor="middle" fill="currentColor">'+(i+1)+'</text>'});
+  var cum=0,topD=bit;
+  if(bit!==null){
+    comps.forEach(function(x){var L=x.l*x.c,b=bit-cum,a=Math.max(0,bit-cum-L),w=x.o*K;
+      s+='<rect x="'+(cx-w/2)+'" y="'+Y(a)+'" width="'+w+'" height="'+Math.max(3,Y(b)-Y(a))+'" fill="'+(COL[x.t]||'#888')+'"/>';cum+=L;topD=bit-cum});
+    if(comps.length&&topD>0){var tw=comps[comps.length-1].o*K;s+='<rect x="'+(cx-tw/2)+'" y="'+Y(0)+'" width="'+tw+'" height="'+(Y(topD)-Y(0))+'" fill="'+(COL[comps[comps.length-1].t]||'#888')+'" fill-opacity="0.8"/>'}
+    var bw=(comps.length?comps[0].o:mx*0.5)*K;
+    s+='<polygon points="'+(cx-bw/2)+','+Y(bit)+' '+(cx+bw/2)+','+Y(bit)+' '+cx+','+(Y(bit)+11)+'" fill="#d9534f" stroke="currentColor" stroke-width="0.6"/>'}
+  var R=[['TD',td,'#c0392b'],['Bit',bit,'#2e86c1'],['Reaming',G('dpRe'),'#16a085'],['Return',G('dpRet'),'#8e44ad'],['Lag',G('dpLag'),'#e67e22']].filter(function(r){return r[1]!==null}).sort(function(a,b){return a[1]-b[1]});
+  var ly=-99;R.forEach(function(r){var yy=Y(r[1]);s+='<line x1="44" y1="'+yy+'" x2="'+(W-2)+'" y2="'+yy+'" stroke="'+r[2]+'" stroke-width="'+(mini?2.5:1)+'" stroke-dasharray="3 3"/>';
+    if(!mini){ly=Math.max(yy-3,ly+11);s+='<text x="'+(W-3)+'" y="'+ly+'" font-size="10" text-anchor="end" font-weight="600" fill="'+r[2]+'">'+r[0]+' '+f(r[1],0)+'</text>'}});
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+(bot+(mini?14:56))+'" width="100%" style="color:var(--tx);display:block" role="img" aria-label="رسم شكل البئر">'+s+'</svg>';
+  var nc=secs.length-(oh?1:0),lg='<b>عدد الـ casing: '+nc+'</b><br>';
+  secs.forEach(function(q,i){var isO=oh&&i===secs.length-1;lg+=(i+1)+': '+(isO?'Open hole':'Casing')+' ID '+q.id+' in إلى '+f(q.b,0)+' ft<br>'});
+  if(comps.length){var tl=0;comps.forEach(function(x){tl+=x.l*x.c});lg+='طول السلسلة (BHA + أنابيب مُدخلة): '+f(tl,1)+' ft'}
+  LGB.innerHTML=lg;
+  /* BHA detail */
+  var n=Math.min(comps.length,25),rh=32,H=n*rh+16,mo=Math.max.apply(null,comps.map(function(c){return c.o}).concat([1])),b='';
+  comps.slice(0,n).forEach(function(x,i){var yy=H-8-(i+1)*rh+4,w=Math.max(16,x.o/mo*110);
+    b+='<rect x="'+(70-w/2)+'" y="'+yy+'" width="'+w+'" height="'+(rh-8)+'" rx="3" fill="'+(COL[x.t]||'#888')+'"/>';
+    b+='<text x="140" y="'+(yy+10)+'" font-size="11" font-weight="600" fill="currentColor">'+(i+1)+'. '+x.t+(x.n?' '+String(x.n).replace(/</g,'&lt;'):'')+'</text><text x="140" y="'+(yy+22)+'" font-size="10" fill="currentColor" opacity="0.7">'+x.o+' x '+x.i+' in  |  '+f(x.l,1)+' ft x '+x.c+'</text>'});
+  BHB.innerHTML=n?'<svg viewBox="0 0 360 '+H+'" width="100%" style="color:var(--tx);display:block" role="img" aria-label="رسم عناصر الـ BHA">'+b+'</svg>':'<div class="n">أضف عناصر في تبويب BHA / String.</div>'}
+$('#scGo').onclick=function(){drawSc()};
+/* dashboard */
+function sc2(r,n){try{return clean(r,n)}catch(e){return null}}
+function tl(id,t,big,sub){return '<div class="tile" dir="auto" data-go="'+id+'"><div class="tt">'+t+'</div><div class="tb">'+big+'</div><div class="ts">'+sub+'</div></div>'}
+function wbAn(){
+  var r=sc2(wbR.get(),2);if(!r)return null;var secs=[],p=0,wv=0;
+  for(var i=0;i<r.length;i++){if(r[i][1]<=p)return null;secs.push({id:r[i][0],a:p,b:r[i][1]});wv+=r[i][0]*r[i][0]/1029.4*(r[i][1]-p);p=r[i][1]}
+  var res={nc:secs.length-($('#scLast').value==='oh'?1:0),wv:wv,av:null};
+  var bd=num($('#dpBit').value);if(bd===null)bd=num($('#wbBit').value);
+  if(bd>0&&bd<=p){var comps=[],c=0,pts=[0,bd];
+    (store('bha')||{c:[]}).c.forEach(function(x){var L=x.l*x.c;comps.push({od:x.o,a:bd-c-L,b:bd-c});c+=L});
+    secs.forEach(function(s){pts.push(s.b)});comps.forEach(function(x){pts.push(x.a,x.b)});
+    pts=pts.filter(function(x){return x>=0&&x<=bd}).sort(function(a,b){return a-b});var av=0;
+    for(var k=0;k<pts.length-1;k++){var a=pts[k],b=pts[k+1];if(b-a<1e-9)continue;var m=(a+b)/2;
+      var hs=secs.filter(function(s){return m>=s.a&&m<s.b})[0],cp=comps.filter(function(x){return m>=x.a&&m<x.b})[0];
+      if(!hs)continue;var od=cp?cp.od:0;if(hs.id<od){av=null;break}av+=(hs.id*hs.id-od*od)/1029.4*(b-a)}
+    res.av=av}
+  return res}
+function svFin(){
+  var r=sc2(svR.get(),3);if(!r||r.length<2)return null;var rad=Math.PI/180,D=num($('#svT').value),N=num($('#svN').value)||0,E=num($('#svE').value)||0,va=num($('#svV').value)||0,mx=0;
+  if(D===null)D=r[0][0];
+  for(var i=1;i<r.length;i++){var a=r[i-1],b=r[i],dm=b[0]-a[0];if(dm<=0||b[1]<0||b[1]>180)return null;
+    var i1=a[1]*rad,i2=b[1]*rad,a1=a[2]*rad,a2=b[2]*rad,c=Math.cos(i2-i1)-Math.sin(i1)*Math.sin(i2)*(1-Math.cos(a2-a1));c=Math.max(-1,Math.min(1,c));
+    var be=Math.acos(c),rf=be<1e-9?1:2/be*Math.tan(be/2);
+    N+=dm/2*(Math.sin(i1)*Math.cos(a1)+Math.sin(i2)*Math.cos(a2))*rf;E+=dm/2*(Math.sin(i1)*Math.sin(a1)+Math.sin(i2)*Math.sin(a2))*rf;D+=dm/2*(Math.cos(i1)+Math.cos(i2))*rf;
+    var dl=be/rad/dm*100;if(dl>mx)mx=dl}
+  return {tvd:D,vs:N*Math.cos(va*rad)+E*Math.sin(va*rad),mx:mx}}
+function tallySum(key){var s=store(key)||{l:[]},t=0;s.l.forEach(function(x){t+=x});var st=num(s.st);return {n:s.l.length,t:t,b:st===null?null:st+t}}
+function drawDb(){
+  var NA='—',D=[['TD','dpTd','#c0392b'],['Bit','dpBit','#2e86c1'],['Reaming','dpRe','#16a085'],['Return','dpRet','#8e44ad'],['Lag','dpLag','#e67e22']];
+  var dc=D.map(function(d){var v=num($('#'+d[1]).value);return '<div class="tile" data-go="dp" style="border-left:5px solid '+d[2]+'"><div class="tt">'+d[0]+' depth (ft)</div><div class="tb">'+(v===null?NA:f(v,1))+'</div></div>'}).join('');
+  var T2=[];
+  var lg=sc2(lagR.get(),3),lv=0,lok=!!lg;
+  if(lg)lg.forEach(function(r){if(r[0]<=r[1])lok=false;lv+=(r[0]*r[0]-r[1]*r[1])/1029.4*r[2]});
+  var lt=null,lst=null;
+  if(lok){if($('#lagMode').value==='gpm'){var gp=num($('#lagGpm').value);if(gp>0)lt=lv*42/gp}else{var o=num($('#lagOut').value),sp=num($('#lagSpm').value);if(o>0&&sp>0){lst=lv/o;lt=lst/sp}}}
+  T2.push(tl('lag','Lag Time',lt===null?NA:f(lt,1)+' min',lok?'Vol '+f(lv,1)+' bbl'+(lst===null?'':' | '+f(lst,0)+' stk'):'لا بيانات'));
+  var dr=sc2(disR.get(),2),dv=0;if(dr)dr.forEach(function(r){dv+=r[0]*r[0]/1029.4*r[1]});
+  var dst=null,dtm=null,oo=num($('#disOut').value),ee=num($('#disEff').value),ss=num($('#disSpm').value);
+  if(dr&&oo>0&&ee>0){dst=dv/(oo*ee/100);if(ss>0)dtm=dst/ss}
+  T2.push(tl('dis','Displacement',dr?f(dv,1)+' bbl':NA,dst===null?'لا بيانات':f(dst,0)+' stk'+(dtm===null?'':' | '+f(dtm,1)+' min')));
+  var pr=sc2(pitR.get(),4),tv=0,tc=0;if(pr)pr.forEach(function(r){tv+=r[0]*r[1]*Math.min(r[3],r[2])/5.6146;tc+=r[0]*r[1]*r[2]/5.6146});
+  T2.push(tl('pit','Pit Tanks',pr?f(tv,1)+' bbl':NA,pr?'Cap '+f(tc,1)+' bbl | '+pr.length+' pits':'لا بيانات'));
+  var bc=(store('bha')||{c:[]}).c,bl=0,bw=0,bd2=0;
+  bc.forEach(function(x){var L=x.l*x.c;bl+=L;bw+=(x.w!=null?x.w:2.667*(x.o*x.o-x.i*x.i))*L;bd2+=(x.o*x.o-x.i*x.i)/1029.4*L});
+  T2.push(tl('bha','BHA / String',bc.length?f(bl,1)+' ft':NA,bc.length?bc.length+' items | '+f(bw/1000,1)+' klb':'لا بيانات'));
+  var wa=wbAn();
+  T2.push(tl('wb','Wellbore',wa&&wa.av!==null?f(wa.av,1)+' bbl':(wa?f(wa.wv,1)+' bbl':NA),wa?(wa.av!==null?'Annulus':'Hole vol')+' | Casing '+wa.nc:'لا بيانات'));
+  var sv=svFin();
+  T2.push(tl('sv','Survey',sv?f(sv.tvd,1)+' ft':NA,sv?'VS '+f(sv.vs,1)+' | DLS '+f(sv.mx,2):'لا بيانات'));
+  var pt=tallySum('ptally'),ct=tallySum('ctally');
+  T2.push(tl('pt','Pipe Tally',pt.n?f(pt.t,1)+' ft':NA,pt.n?pt.n+' jts'+(pt.b!==null?' | Btm '+f(pt.b,1):''):'لا بيانات'));
+  T2.push(tl('ct','Casing Tally',ct.n?f(ct.t,1)+' ft':NA,ct.n?ct.n+' jts'+(ct.b!==null?' | Btm '+f(ct.b,1):''):'لا بيانات'));
+  $('#db').innerHTML='<div class="dg" dir="ltr"><div class="tile sch" data-go="sc" id="dbSch"></div><div class="dcol">'+dc+'</div></div><div class="tg" dir="ltr">'+T2.join('')+'</div><div class="n" style="text-align:center">اضغط أي مربع للانتقال إلى تبويبه.</div>';
+  drawSc($('#dbSch'),document.createElement('div'),document.createElement('div'),true);
+}
+$('#db').onclick=function(e){var t=e.target.closest?e.target.closest('[data-go]'):null;if(t)show(t.getAttribute('data-go'))};
+/* settings */
+var cf=store('cfg')||{};
+$('#cIp').value=cf.ip||'';$('#cPort').value=cf.port||3000;$('#cDb').value=cf.db||'';$('#cKey').value=cf.key||'';
+function msg(t){$('#cMsg').textContent=t}
+function saveCfg(){var ip=$('#cIp').value.trim();if(!ip){localStorage.removeItem('cfg');setSync('off');msg('تم الحفظ: وضع محلي.');return}
+  store('cfg',{ip:ip,port:+$('#cPort').value||3000,db:$('#cDb').value.trim(),key:$('#cKey').value});msg('تم حفظ الإعدادات.')}
+$('#cSave').onclick=saveCfg;
+$('#cTest').onclick=function(){saveCfg();if(!$('#cIp').value.trim())return;msg('جارٍ الاختبار...');api('/ping').then(function(r){setSync('ok');msg('نجح الاتصال. قاعدة البيانات: '+r.db)}).catch(function(e){setSync('fail');msg('فشل الاتصال. تحقق من IP والمنفذ وأن الخدمة تعمل وأن الهاتف على نفس الشبكة.')})};
+$('#cPull').onclick=function(){saveCfg();msg('جارٍ التحميل...');loadRemote().then(function(s){if(s==='ok'){msg('تم التحميل. سيُعاد تشغيل الصفحة.');setTimeout(function(){location.reload()},800)}else{setSync(s);msg('تعذر التحميل.')}})};
+setSync(window.__sync||'off');
+
+}
+loadRemote().then(function(s){window.__sync=s;boot()});
 </script>
 </body>
 </html>
