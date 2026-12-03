@@ -30,11 +30,34 @@ button.p{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600;
 b.v{direction:ltr}
 .n{font-size:12px;color:var(--mut);margin-top:6px}
 .tl{display:grid;grid-template-columns:34px 1fr 1fr 34px;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd);direction:ltr;text-align:center;font-size:15px}
-.dg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.dcol{display:grid;grid-auto-rows:1fr;gap:8px}
-.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tile{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;text-align:center;cursor:pointer;display:flex;flex-direction:column;justify-content:center}
-.tg .tile{min-height:96px}.sch{padding:4px;display:block}.sch svg{width:100%;height:auto}
-.tt{font-size:11px;color:var(--mut)}.tb{font-size:19px;font-weight:700;margin:2px 0;direction:ltr}.ts{font-size:11px;color:var(--mut);direction:ltr}
+main.wide{max-width:none}
+.dsh{direction:ltr}
+.g1{display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:6px;margin-bottom:6px}
+.gc,.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.tg.dgrid{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-auto-rows:minmax(64px,auto);grid-auto-flow:dense}
+.gc{align-content:start}.tg{margin-bottom:6px}
+.sec{font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--mut);margin:8px 2px 4px;text-transform:uppercase}
+.t{border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.3);display:flex;flex-direction:column;cursor:pointer;min-width:0}
+.th{font-size:10px;font-weight:700;background:#f3ecd9;color:#222;padding:2px 5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv{flex:1;display:flex;align-items:center;justify-content:center;font-size:clamp(18px,5.6vw,30px);font-weight:700;padding:6px 2px;min-height:42px;direction:ltr;text-align:center}
+.t.w2{grid-column:span 2}
+.c-k{background:#1c1c1c;color:#f6d321}.c-w{background:#1c1c1c;color:#fff}.c-b{background:#1565d8;color:#fff}
+.c-y{background:#f5d90a;color:#1b2cc1}.c-g{background:#17a33a;color:#fff}.c-r{background:#e53935;color:#ffe14d}
+.c-o{background:#f08a4b;color:#fff}.c-p{background:#a98be0;color:#fff}.c-m{background:#9c4a4a;color:#fff}.c-s{background:#7d8590;color:#fff}.c-c{background:#0f9fc4;color:#fff}
+.sch{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:3px;cursor:pointer}.sch svg{width:100%;height:auto;display:block}
+.pits{display:flex;gap:6px;width:100%;height:100%}
+.t.sel{outline:3px solid #ff9800;outline-offset:1px}.t.hid{opacity:.35}
+.t.sch{background:var(--card);align-items:center;justify-content:center;padding:3px}.t.sch svg{width:100%;height:auto;max-height:100%}
+.t.tk{background:none;border:0}
+.cf{display:grid;grid-template-columns:86px 1fr auto;gap:6px;align-items:center;margin-bottom:6px}.cf label{font-size:13px;color:var(--tx);margin:0}
+.dtb{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.dtb .b,.ed .b{padding:5px 9px;font-size:13px}
+.ed{position:sticky;top:46px;z-index:4;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px;margin-bottom:6px;font-size:12px;display:grid;gap:6px}
+.ed .rw2{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.ed .rw2>span{min-width:62px;color:var(--mut)}
+.sw{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd);padding:0}
+.ed input[type=color]{width:34px;height:28px;padding:0;border:0;background:none}.ed select{width:auto;font-size:13px;padding:4px}
+.pk{flex:1;border:1px solid rgba(0,0,0,.35);border-radius:8px;overflow:hidden;background:#f5d27a;position:relative;min-height:60px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}
+.pk .fl{background:#a02d2d;width:100%}.pk .pn{position:absolute;top:2px;left:0;right:0;text-align:center;font-size:10px;font-weight:700;color:#222}.pk .pv{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 0 3px #000}
 .res{display:none}.res.on{display:block}
 </style>
 </head>
@@ -71,6 +94,7 @@ b.v{direction:ltr}
 <section id="pit">
 <div class="card"><h2>الأحواض (Pit Tanks)</h2><div id="pitRows"></div>
 <div class="n">الوحدة قدم. للحوض الدائري: Length = القطر، وWidth = القطر × 0.785.</div></div>
+<div class="card"><label>Reference total volume (bbl) لحساب الربح/الخسارة</label><input id="pitRef" type="number" inputmode="decimal" step="any"></div>
 <button class="p" id="pitGo" type="button">احسب الأحجام</button>
 <div class="card res" id="pitRes" style="margin-top:12px"></div>
 </section>
@@ -124,14 +148,19 @@ b.v{direction:ltr}
 <section id="pt"></section>
 <section id="ct"></section>
 <section id="cfg">
-<div class="card"><h2>الاتصال بقاعدة البيانات (SQL Server عبر خدمة API)</h2><div class="g">
-<div><label>IP address</label><input id="cIp" type="text" inputmode="decimal" placeholder="192.168.1.20"></div>
-<div><label>Port</label><input id="cPort" type="number" value="3000"></div>
-<div><label>Database name</label><input id="cDb" type="text" placeholder="RigTools"></div>
-<div><label>API key</label><input id="cKey" type="password"></div></div>
-<div class="g" style="margin-top:8px"><button class="b" id="cSave" type="button">حفظ الإعدادات</button><button class="b" id="cTest" type="button">اختبار الاتصال</button></div>
+<div class="card" dir="ltr"><h2>Database Server Settings</h2>
+<div class="cf"><label>Server IP</label><input id="cIp" type="text" inputmode="decimal" placeholder="192.168.4.21"><span></span></div>
+<div class="cf"><label>Server Port</label><input id="cPort" type="number" value="1433"><button class="b" id="cPing" type="button">Ping</button></div>
+<div class="cf"><label>User Name</label><input id="cUser" type="text" autocomplete="off" autocapitalize="off"><span></span></div>
+<div class="cf"><label>Password</label><input id="cPass" type="password" autocomplete="off"><span></span></div>
+<div class="cf"><label>Database</label><input id="cDb" type="text" autocapitalize="off" placeholder="RigTools"><span></span></div>
+<details style="margin:4px 0 8px"><summary class="n">Advanced / متقدم</summary>
+<div class="cf" style="margin-top:6px"><label>Service IP</label><input id="cSip" type="text" inputmode="decimal" placeholder="same as Server IP"><span></span></div>
+<div class="cf"><label>Service Port</label><input id="cSport" type="number" value="3000"><span></span></div>
+<div class="cf"><label>API key</label><input id="cKey" type="password" placeholder="optional"><span></span></div></details>
+<div class="g"><button class="b" id="cOk" type="button">✔ OK</button><button class="b" id="cCancel" type="button">✘ Cancel</button></div>
 <button class="b" id="cPull" type="button" style="width:100%;margin-top:8px">تحميل البيانات من الخادم الآن</button>
-<div class="n" id="cMsg">اترك IP فارغاً للعمل محلياً بدون قاعدة بيانات.</div></div>
+<div class="n" id="cMsg" dir="rtl">اترك Server IP فارغاً ثم OK للعمل محلياً بدون قاعدة بيانات.</div></div>
 </section>
 
 </main>
@@ -141,9 +170,11 @@ function f(x,n){n=n==null?1:n;return isFinite(x)?x.toLocaleString('en-US',{maxim
 function num(v){var x=parseFloat(v);return isNaN(x)?null:x}
 var LOCAL={tab:1,cfg:1,dirty:1},pend={},tm=null;
 function setSync(s){var e=document.getElementById('sync');if(e){e.textContent=s==='ok'?'● متصل':s==='off'?'● محلي':'● فشل';e.style.color=s==='ok'?'#4ad08f':s==='off'?'#cfd9e6':'#ff8a80'}}
-function api(path,o){o=o||{};var c=JSON.parse(localStorage.getItem('cfg')||'null');if(!c||!c.ip)return Promise.reject('no cfg');
-  var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},o.t||5000);
-  return fetch('http://'+c.ip+':'+(c.port||3000)+path,{method:o.m||'GET',headers:{'Content-Type':'application/json','x-api-key':c.key||'','x-db':c.db||''},body:o.b,signal:ctl?ctl.signal:undefined}).then(function(r){clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function api(path,o,c){o=o||{};c=c||JSON.parse(localStorage.getItem('cfg')||'null');if(!c||!c.ip)return Promise.reject(new Error('no cfg'));
+  var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},o.t||8000);
+  var H={'Content-Type':'application/json','x-api-key':c.key||'','x-db':c.db||'','x-sql-server':c.ip,'x-sql-port':String(c.port||1433),'x-sql-user':encodeURIComponent(c.user||''),'x-sql-pass':encodeURIComponent(c.pass||'')};
+  return fetch('http://'+(c.sip||c.ip)+':'+(c.sport||3000)+path,{method:o.m||'GET',headers:H,body:o.b,signal:ctl?ctl.signal:undefined}).then(function(r){clearTimeout(to);
+    return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j})})}
 function dirty(k,on){try{var d=JSON.parse(localStorage.getItem('dirty')||'{}');if(on)d[k]=1;else delete d[k];localStorage.setItem('dirty',JSON.stringify(d))}catch(e){}}
 function flush(){var ks=Object.keys(pend);ks.forEach(function(k){var v=pend[k];delete pend[k];api('/data/'+encodeURIComponent(k),{m:'PUT',b:JSON.stringify({value:JSON.stringify(v)})}).then(function(){dirty(k,0);setSync('ok')}).catch(function(){dirty(k,1);setSync('fail')})})}
 function push(k,v){if(!localStorage.getItem('cfg'))return;dirty(k,1);pend[k]=v;clearTimeout(tm);tm=setTimeout(flush,700)}
@@ -158,7 +189,7 @@ function boot(){
 var T=[['db','Dashboard'],['lag','Lag Time'],['dis','Displacement'],['pit','Pit Tanks'],['bha','BHA / String'],['wb','Wellbore'],['sv','Survey'],['dp','Depths'],['sc','Schematic'],['pt','Pipe Tally'],['ct','Casing Tally'],['cfg','Settings']];
 var nav=$('#nav');
 T.forEach(function(t,i){var b=document.createElement('button');b.textContent=t[1];b.onclick=function(){show(t[0])};b.id='t_'+t[0];nav.appendChild(b)});
-function show(id){T.forEach(function(t){$('#'+t[0]).classList.toggle('on',t[0]===id);$('#t_'+t[0]).classList.toggle('on',t[0]===id)});window.scrollTo(0,0);if(id==='sc')drawSc();if(id==='db')drawDb();store('tab',id)}
+function show(id){T.forEach(function(t){$('#'+t[0]).classList.toggle('on',t[0]===id);$('#t_'+t[0]).classList.toggle('on',t[0]===id)});window.scrollTo(0,0);if(id==='sc')drawSc();if(id==='db')drawDb();document.querySelector('main').classList.toggle('wide',id==='db');store('tab',id)}
 
 function Rows(el,labels,def,key){
   var n=labels.length,cols='repeat('+n+',1fr) 34px';
@@ -331,7 +362,7 @@ Tally($('#ct'),'ctally','Casing 9-5/8 in, 47 ppf, L80');
 
 var last=store('tab');show(last&&T.some(function(t){return t[0]===last})?last:'db');
 /* persist simple fields */
-var FS='input[id^=lag],select[id^=lag],input[id^=dis],input[id^=wb],input[id^=sv],input[id^=dp],select[id^=sc]';
+var FS='input[id^=lag],select[id^=lag],input[id^=dis],input[id^=wb],input[id^=sv],input[id^=dp],select[id^=sc],input[id^=pit]';
 var form=store('form')||{};
 document.querySelectorAll(FS).forEach(function(e){if(form[e.id]!==undefined)e.value=form[e.id]});
 if($('#lagMode').onchange)$('#lagMode').onchange.call($('#lagMode'));
@@ -395,9 +426,9 @@ $('#scGo').onclick=function(){drawSc()};
 function sc2(r,n){try{return clean(r,n)}catch(e){return null}}
 function tl(id,t,big,sub){return '<div class="tile" dir="auto" data-go="'+id+'"><div class="tt">'+t+'</div><div class="tb">'+big+'</div><div class="ts">'+sub+'</div></div>'}
 function wbAn(){
-  var r=sc2(wbR.get(),2);if(!r)return null;var secs=[],p=0,wv=0;
-  for(var i=0;i<r.length;i++){if(r[i][1]<=p)return null;secs.push({id:r[i][0],a:p,b:r[i][1]});wv+=r[i][0]*r[i][0]/1029.4*(r[i][1]-p);p=r[i][1]}
-  var res={nc:secs.length-($('#scLast').value==='oh'?1:0),wv:wv,av:null};
+  var r=sc2(wbR.get(),2);if(!r)return null;var secs=[],p=0,wv=0,cv=0,ov=0,oh=$('#scLast').value==='oh';
+  for(var i=0;i<r.length;i++){if(r[i][1]<=p)return null;var v=r[i][0]*r[i][0]/1029.4*(r[i][1]-p);secs.push({id:r[i][0],a:p,b:r[i][1]});wv+=v;if(oh&&i===r.length-1)ov+=v;else cv+=v;p=r[i][1]}
+  var res={nc:secs.length-(oh?1:0),wv:wv,cv:cv,ov:ov,av:null};
   var bd=num($('#dpBit').value);if(bd===null)bd=num($('#wbBit').value);
   if(bd>0&&bd<=p){var comps=[],c=0,pts=[0,bd];
     (store('bha')||{c:[]}).c.forEach(function(x){var L=x.l*x.c;comps.push({od:x.o,a:bd-c-L,b:bd-c});c+=L});
@@ -410,52 +441,120 @@ function wbAn(){
   return res}
 function svFin(){
   var r=sc2(svR.get(),3);if(!r||r.length<2)return null;var rad=Math.PI/180,D=num($('#svT').value),N=num($('#svN').value)||0,E=num($('#svE').value)||0,va=num($('#svV').value)||0,mx=0;
-  if(D===null)D=r[0][0];
+  if(D===null)D=r[0][0];var st=[[r[0][0],D]];
   for(var i=1;i<r.length;i++){var a=r[i-1],b=r[i],dm=b[0]-a[0];if(dm<=0||b[1]<0||b[1]>180)return null;
     var i1=a[1]*rad,i2=b[1]*rad,a1=a[2]*rad,a2=b[2]*rad,c=Math.cos(i2-i1)-Math.sin(i1)*Math.sin(i2)*(1-Math.cos(a2-a1));c=Math.max(-1,Math.min(1,c));
     var be=Math.acos(c),rf=be<1e-9?1:2/be*Math.tan(be/2);
     N+=dm/2*(Math.sin(i1)*Math.cos(a1)+Math.sin(i2)*Math.cos(a2))*rf;E+=dm/2*(Math.sin(i1)*Math.sin(a1)+Math.sin(i2)*Math.sin(a2))*rf;D+=dm/2*(Math.cos(i1)+Math.cos(i2))*rf;
-    var dl=be/rad/dm*100;if(dl>mx)mx=dl}
-  return {tvd:D,vs:N*Math.cos(va*rad)+E*Math.sin(va*rad),mx:mx}}
+    var dl=be/rad/dm*100;if(dl>mx)mx=dl;st.push([b[0],D])}
+  return {tvd:D,vs:N*Math.cos(va*rad)+E*Math.sin(va*rad),mx:mx,st:st}}
+function tvdAt(sv,md){if(!sv||md===null)return null;var s=sv.st;if(md<s[0][0]||md>s[s.length-1][0])return null;
+  for(var i=1;i<s.length;i++){if(md<=s[i][0]){var a=s[i-1],b=s[i];return a[1]+(b[1]-a[1])*(md-a[0])/(b[0]-a[0])}}return null}
 function tallySum(key){var s=store(key)||{l:[]},t=0;s.l.forEach(function(x){t+=x});var st=num(s.st);return {n:s.l.length,t:t,b:st===null?null:st+t}}
 function drawDb(){
-  var NA='—',D=[['TD','dpTd','#c0392b'],['Bit','dpBit','#2e86c1'],['Reaming','dpRe','#16a085'],['Return','dpRet','#8e44ad'],['Lag','dpLag','#e67e22']];
-  var dc=D.map(function(d){var v=num($('#'+d[1]).value);return '<div class="tile" data-go="dp" style="border-left:5px solid '+d[2]+'"><div class="tt">'+d[0]+' depth (ft)</div><div class="tb">'+(v===null?NA:f(v,1))+'</div></div>'}).join('');
-  var T2=[];
-  var lg=sc2(lagR.get(),3),lv=0,lok=!!lg;
-  if(lg)lg.forEach(function(r){if(r[0]<=r[1])lok=false;lv+=(r[0]*r[0]-r[1]*r[1])/1029.4*r[2]});
-  var lt=null,lst=null;
-  if(lok){if($('#lagMode').value==='gpm'){var gp=num($('#lagGpm').value);if(gp>0)lt=lv*42/gp}else{var o=num($('#lagOut').value),sp=num($('#lagSpm').value);if(o>0&&sp>0){lst=lv/o;lt=lst/sp}}}
-  T2.push(tl('lag','Lag Time',lt===null?NA:f(lt,1)+' min',lok?'Vol '+f(lv,1)+' bbl'+(lst===null?'':' | '+f(lst,0)+' stk'):'لا بيانات'));
+  LY=store('dbLayout')||{};LY.cfg=LY.cfg||{};LY.order=LY.order||[];
+  var TL=[{k:'SCH',sp:'sch',w:1,h:4}],NA='N/A',N=function(id){return num($('#'+id).value)};
+  function T(go,l,v,c,x){TL.push({k:l.replace(/[^A-Za-z0-9]+/g,'_'),go:go,l:l,v:v,c:c,w:x?2:1,h:1});return ''}
+  var F=function(v,n){return v===null||v===undefined||!isFinite(v)?NA:f(v,n)};
+  var td=N('dpTd'),bit=N('dpBit'),re=N('dpRe'),ret=N('dpRet'),lag=N('dpLag');
+  var sv=svFin(),wa=wbAn(),comps=(store('bha')||{c:[]}).c;
+  var out=null,spm=null;[['wbOut','wbSpm'],['lagOut','lagSpm'],['disOut','disSpm']].forEach(function(q){if(out===null&&N(q[0])>0&&N(q[1])>0){out=N(q[0]);spm=N(q[1])}});
+  var cap=0,bl=0,bw=0,bd2=0;comps.forEach(function(x){var L=x.l*x.c;bl+=L;cap+=x.i*x.i/1029.4*L;bd2+=(x.o*x.o-x.i*x.i)/1029.4*L;bw+=(x.w!=null?x.w:2.667*(x.o*x.o-x.i*x.i))*L});
+  var A=[T('dp','Drill MDepth (ft)',F(td,2),'c-k'),T('dp','Ream MDepth (ft)',F(re,2),'c-k'),T('dp','Bit MDepth (ft)',F(bit,2),'c-b'),T('dp','Drill Ret MDepth (ft)',F(ret,2),'c-b'),
+    T('dp','Lag Depth (ft)',F(lag,2),'c-y'),T('sv','Bit TVDepth (ft)',F(tvdAt(sv,bit),0),'c-s'),
+    T('dp','Off Bottom (ft)',td!==null&&bit!==null?F(td-bit,2):NA,'c-w'),T('sv','Survey Final TVD',sv?F(sv.tvd,1):NA,'c-s')];
+  var lg=sc2(lagR.get(),3),lv=0,lok=!!lg;if(lg)lg.forEach(function(r){if(r[0]<=r[1])lok=false;lv+=(r[0]*r[0]-r[1]*r[1])/1029.4*r[2]});
+  var lt=null,lst=null;if(lok){if($('#lagMode').value==='gpm'){var gp=N('lagGpm');if(gp>0)lt=lv*42/gp}else{var o=N('lagOut'),sp=N('lagSpm');if(o>0&&sp>0){lst=lv/o;lt=lst/sp}}}
+  var av=wa&&wa.av!==null?wa.av:null,bus=av!==null&&out?av/out:null,dst=cap>0&&out?cap/out:null;
+  var B=[T('lag','Time','<span id="dbClk">'+new Date().toLocaleTimeString('en-US')+'</span>','c-k','w2'),
+    T('wb','Flow In (gal/min)',out?F(out*spm*42,1):NA,'c-b'),T('wb','SPM (stk/min)',spm?F(spm,0):NA,'c-y'),
+    T('lag','Lag Time (min)',F(lt,1),'c-g'),T('lag','Lag Stk (stk)',F(lst,0),'c-g'),
+    T('wb','Btm Up Time (min)',bus&&spm?F(bus/spm,1):NA,'c-c'),T('wb','Btm Up Stk (stk)',F(bus,1),'c-c'),
+    T('bha','Down Time (min)',dst&&spm?F(dst/spm,1):NA,'c-c'),T('bha','Down Stk (stk)',F(dst,1),'c-c'),
+    T('wb','Cycle Time (min)',bus&&dst&&spm?F((bus+dst)/spm,1):NA,'c-p'),T('wb','Cycle Stk (stk)',bus&&dst?F(bus+dst,1):NA,'c-p')];
   var dr=sc2(disR.get(),2),dv=0;if(dr)dr.forEach(function(r){dv+=r[0]*r[0]/1029.4*r[1]});
-  var dst=null,dtm=null,oo=num($('#disOut').value),ee=num($('#disEff').value),ss=num($('#disSpm').value);
-  if(dr&&oo>0&&ee>0){dst=dv/(oo*ee/100);if(ss>0)dtm=dst/ss}
-  T2.push(tl('dis','Displacement',dr?f(dv,1)+' bbl':NA,dst===null?'لا بيانات':f(dst,0)+' stk'+(dtm===null?'':' | '+f(dtm,1)+' min')));
-  var pr=sc2(pitR.get(),4),tv=0,tc=0;if(pr)pr.forEach(function(r){tv+=r[0]*r[1]*Math.min(r[3],r[2])/5.6146;tc+=r[0]*r[1]*r[2]/5.6146});
-  T2.push(tl('pit','Pit Tanks',pr?f(tv,1)+' bbl':NA,pr?'Cap '+f(tc,1)+' bbl | '+pr.length+' pits':'لا بيانات'));
-  var bc=(store('bha')||{c:[]}).c,bl=0,bw=0,bd2=0;
-  bc.forEach(function(x){var L=x.l*x.c;bl+=L;bw+=(x.w!=null?x.w:2.667*(x.o*x.o-x.i*x.i))*L;bd2+=(x.o*x.o-x.i*x.i)/1029.4*L});
-  T2.push(tl('bha','BHA / String',bc.length?f(bl,1)+' ft':NA,bc.length?bc.length+' items | '+f(bw/1000,1)+' klb':'لا بيانات'));
-  var wa=wbAn();
-  T2.push(tl('wb','Wellbore',wa&&wa.av!==null?f(wa.av,1)+' bbl':(wa?f(wa.wv,1)+' bbl':NA),wa?(wa.av!==null?'Annulus':'Hole vol')+' | Casing '+wa.nc:'لا بيانات'));
-  var sv=svFin();
-  T2.push(tl('sv','Survey',sv?f(sv.tvd,1)+' ft':NA,sv?'VS '+f(sv.vs,1)+' | DLS '+f(sv.mx,2):'لا بيانات'));
+  var ee=N('disEff'),dsk=dr&&N('disOut')>0&&ee>0?dv/(N('disOut')*ee/100):null;
+  var C=[T('wb','Well Vol (bbl)',wa?F(wa.wv,1):NA,'c-o'),T('wb','Tot Annulus Vol (bbl)',F(av,1),'c-o'),T('wb','Cased Vol (bbl)',wa?F(wa.cv,1):NA,'c-o'),T('wb','Open Hole Vol (bbl)',wa?F(wa.ov,1):NA,'c-o'),
+    T('bha','Steel Vol (bbl)',comps.length?F(bd2,1):NA,'c-b'),T('bha','String Cap (bbl)',comps.length?F(cap,1):NA,'c-b'),
+    T('dis','Displacement (bbl)',dr?F(dv,1):NA,'c-g'),T('dis','Displ. Stk (stk)',F(dsk,0),'c-g')];
+  var pr=sc2(pitR.get(),4),tv=0,tc=0,tanks='';
+  if(pr)pr.forEach(function(r,i){var lv=Math.min(r[3],r[2]),v=r[0]*r[1]*lv/5.6146;tv+=v;tc+=r[0]*r[1]*r[2]/5.6146;
+    tanks+='<div class="pk" data-go="pit"><div class="pn">Pit '+(i+1)+'</div><div class="fl" style="height:'+Math.max(0,Math.min(100,lv/r[2]*100))+'%"></div><div class="pv">'+f(v,1)+' bbl</div></div>'});
+  var ref=N('pitRef'),P=[T('pit','Active Pit Cum Vol (bbl)',pr?F(tv,2):NA,'c-y','w2'),T('pit','Active Pit G/L Vol (bbl)',pr&&ref!==null?F(tv-ref,2):NA,'c-r','w2'),T('pit','Total Capacity (bbl)',pr?F(tc,1):NA,'c-m','w2')];
+  if(tanks)TL.push({k:'TANKS',sp:'tanks',w:99,h:2,html:'<div class="pits">'+tanks+'</div>'});
   var pt=tallySum('ptally'),ct=tallySum('ctally');
-  T2.push(tl('pt','Pipe Tally',pt.n?f(pt.t,1)+' ft':NA,pt.n?pt.n+' jts'+(pt.b!==null?' | Btm '+f(pt.b,1):''):'لا بيانات'));
-  T2.push(tl('ct','Casing Tally',ct.n?f(ct.t,1)+' ft':NA,ct.n?ct.n+' jts'+(ct.b!==null?' | Btm '+f(ct.b,1):''):'لا بيانات'));
-  $('#db').innerHTML='<div class="dg" dir="ltr"><div class="tile sch" data-go="sc" id="dbSch"></div><div class="dcol">'+dc+'</div></div><div class="tg" dir="ltr">'+T2.join('')+'</div><div class="n" style="text-align:center">اضغط أي مربع للانتقال إلى تبويبه.</div>';
-  drawSc($('#dbSch'),document.createElement('div'),document.createElement('div'),true);
+  var S=[T('bha','BHA Length (ft)',comps.length?F(bl,1):NA,'c-w'),T('bha','Str Wght (klbf)',comps.length?F(bw/1000,1):NA,'c-b'),T('bha','BHA Items',comps.length?String(comps.length):NA,'c-s'),
+    T('sv','Vertical Section (ft)',sv?F(sv.vs,1):NA,'c-p'),T('sv','Max DLS (deg/100ft)',sv?F(sv.mx,2):NA,'c-p'),T('wb','Casing Count',wa?String(wa.nc):NA,'c-m'),
+    T('pt','Pipe Tally (ft)',pt.n?F(pt.t,1):NA,'c-k'),T('pt','Pipe Joints',pt.n?String(pt.n):NA,'c-k'),T('pt','Pipe Btm (ft)',pt.b!==null?F(pt.b,1):NA,'c-k'),
+    T('ct','Casing Tally (ft)',ct.n?F(ct.t,1):NA,'c-w'),T('ct','Casing Joints',ct.n?String(ct.n):NA,'c-w'),T('ct','Casing Btm (ft)',ct.b!==null?F(ct.b,1):NA,'c-w')];
+  var CL={'c-k':['#1c1c1c','#f6d321'],'c-w':['#1c1c1c','#ffffff'],'c-b':['#1565d8','#ffffff'],'c-y':['#f5d90a','#1b2cc1'],'c-g':['#17a33a','#ffffff'],'c-r':['#e53935','#ffe14d'],'c-o':['#f08a4b','#ffffff'],'c-p':['#a98be0','#ffffff'],'c-m':['#9c4a4a','#ffffff'],'c-s':['#7d8590','#ffffff'],'c-c':['#0f9fc4','#ffffff']};
+  var FF={mono:'ui-monospace,Consolas,monospace',serif:'Georgia,serif',cond:"'Arial Narrow','Roboto Condensed',sans-serif",imp:"Impact,'Arial Black',sans-serif"};
+  var cols=LY.cols||(window.innerWidth>700?6:3),by={},order=LY.order.filter(function(k){return TL.some(function(t){return t.k===k})});
+  TL.forEach(function(t){by[t.k]=t;if(order.indexOf(t.k)<0)order.push(t.k)});dbOrder=order;
+  var tiles=order.map(function(k){var t=by[k],c=LY.cfg[k]||{};if(c.hide&&!dbEdit)return '';
+    var cls='t'+(dbSel===k?' sel':'')+(c.hide?' hid':''),st='grid-column:span '+Math.min(cols,c.w||t.w)+';grid-row:span '+(c.h||t.h)+';';
+    if(t.sp==='sch')return '<div class="'+cls+' sch" data-k="'+k+'" data-go="sc" style="'+st+(c.bg?'background:'+c.bg:'')+'"><div id="dbSch" style="width:100%"></div></div>';
+    if(t.sp==='tanks')return '<div class="'+cls+' tk" data-k="'+k+'" data-go="pit" style="'+st+'">'+t.html+'</div>';
+    var d=CL[t.c]||CL['c-k'];st+='background:'+(c.bg||d[0])+';color:'+(c.fc||d[1])+';';
+    var vs='font-size:calc(clamp(18px,5.6vw,30px)*'+((c.fs||100)/100)+');'+(c.ff&&FF[c.ff]?'font-family:'+FF[c.ff]+';':'');
+    return '<div class="'+cls+'" data-k="'+k+'" data-go="'+t.go+'" style="'+st+'"><div class="th">'+t.l+'</div><div class="tv" style="'+vs+'">'+t.v+'</div></div>'}).join('');
+  var tb='<div class="dtb"><button class="b" data-act="edit" type="button">'+(dbEdit?'✓ تم':'✎ تعديل')+'</button>';
+  if(dbEdit){tb+='<span class="n" style="margin:0">أعمدة</span><select data-act="cols" style="width:auto;padding:4px">'+[2,3,4,5,6,7,8].map(function(n){return '<option'+(n===cols?' selected':'')+'>'+n+'</option>'}).join('')+'</select><button class="b" data-act="reset" type="button">إعادة الضبط</button>'}
+  tb+='</div>';
+  var ed='';
+  if(dbEdit){
+    if(!dbSel||!by[dbSel])ed='<div class="ed"><div class="n" style="margin:0">اضغط أي مربع لتعديله.</div></div>';
+    else{var c=LY.cfg[dbSel]||{},nm=by[dbSel].l||(dbSel==='SCH'?'Schematic':'Pit tanks');
+      var SW=['#1c1c1c','#1565d8','#17a33a','#e53935','#f5d90a','#f08a4b','#a98be0','#0f9fc4','#9c4a4a','#7d8590','#ffffff'];
+      var sw=function(a){return SW.map(function(x){return '<button type="button" class="sw" data-act="'+a+'" data-v="'+x+'" style="background:'+x+'" aria-label="'+x+'"></button>'}).join('')};
+      var nb=function(a,arr,cur){return arr.map(function(n){return '<button type="button" class="b" data-act="'+a+'" data-v="'+n+'"'+(n===cur?' style="outline:2px solid var(--ac)"':'')+'>'+n+'</button>'}).join('')};
+      ed='<div class="ed" dir="rtl"><b>'+nm+'</b>'+
+      '<div class="rw2"><span>الخلفية</span>'+sw('bg')+'<input type="color" data-act="bgc" value="'+(c.bg||(CL[by[dbSel].c]||CL['c-k'])[0])+'"></div>'+
+      '<div class="rw2"><span>لون الخط</span>'+sw('fc')+'<input type="color" data-act="fcc" value="'+(c.fc||(CL[by[dbSel].c]||CL['c-k'])[1])+'"></div>'+
+      '<div class="rw2"><span>العرض</span>'+nb('w',[1,2,3,4],c.w||by[dbSel].w)+'</div>'+
+      '<div class="rw2"><span>الارتفاع</span>'+nb('h',[1,2,3,4,5],c.h||by[dbSel].h)+'</div>'+
+      '<div class="rw2"><span>حجم الخط</span><button type="button" class="b" data-act="fsm">−</button><b dir="ltr">'+(c.fs||100)+'%</b><button type="button" class="b" data-act="fsp">+</button>'+
+      '<select data-act="ff"><option value="">افتراضي</option>'+[['mono','Mono'],['serif','Serif'],['cond','Condensed'],['imp','Impact']].map(function(x){return '<option value="'+x[0]+'"'+(c.ff===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div>'+
+      '<div class="rw2"><span>المكان</span><button type="button" class="b" data-act="mv" data-v="l">◀</button><button type="button" class="b" data-act="mv" data-v="r">▶</button><button type="button" class="b" data-act="mv" data-v="u">▲</button><button type="button" class="b" data-act="mv" data-v="d">▼</button></div>'+
+      '<div class="rw2"><button type="button" class="b" data-act="hide">'+(c.hide?'إظهار المربع':'إخفاء المربع')+'</button><button type="button" class="b" data-act="one">إعادة هذا المربع</button></div></div>'}}
+  $('#db').innerHTML='<div class="dsh">'+tb+ed+'<div class="tg dgrid" style="--cols:'+cols+'">'+tiles+'</div></div><div class="n" style="text-align:center">'+(dbEdit?'وضع التعديل: اضغط مربعاً ثم عدّل لونه أو حجمه أو مكانه.':'اضغط أي مربع للانتقال إلى تبويبه.')+'</div>';
+  if($('#dbSch'))drawSc($('#dbSch'),document.createElement('div'),document.createElement('div'),true);
 }
-$('#db').onclick=function(e){var t=e.target.closest?e.target.closest('[data-go]'):null;if(t)show(t.getAttribute('data-go'))};
+var dbEdit=false,dbSel=null,dbOrder=[],LY={};
+function act(a,v){
+  if(a==='edit'){dbEdit=!dbEdit;if(!dbEdit)dbSel=null;drawDb();return}
+  if(a==='reset'){if(!confirm('إعادة ضبط كل التنسيق؟'))return;store('dbLayout',{});drawDb();return}
+  if(a==='cols'){LY.cols=+v}
+  else if(dbSel){var c=(LY.cfg[dbSel]=LY.cfg[dbSel]||{});
+    if(a==='bg'||a==='bgc')c.bg=v;else if(a==='fc'||a==='fcc')c.fc=v;
+    else if(a==='w')c.w=+v;else if(a==='h')c.h=+v;
+    else if(a==='fsp')c.fs=Math.min(250,(c.fs||100)+10);else if(a==='fsm')c.fs=Math.max(50,(c.fs||100)-10);
+    else if(a==='ff'){if(v)c.ff=v;else delete c.ff}
+    else if(a==='hide')c.hide=!c.hide;else if(a==='one')delete LY.cfg[dbSel];
+    else if(a==='mv'){var o=dbOrder.slice(),i=o.indexOf(dbSel),n=LY.cols||(window.innerWidth>700?6:3),j=v==='l'?i-1:v==='r'?i+1:v==='u'?i-n:i+n;
+      j=Math.max(0,Math.min(o.length-1,j));o.splice(i,1);o.splice(j,0,dbSel);LY.order=o}}
+  else return;
+  store('dbLayout',LY);drawDb()}
+$('#db').onclick=function(e){var el=e.target.closest?e.target.closest('[data-act]'):null;
+  if(el&&el.tagName!=='SELECT'&&el.type!=='color'){act(el.getAttribute('data-act'),el.getAttribute('data-v'));return}
+  if(el)return;
+  var t=e.target.closest?e.target.closest('[data-k]'):null;
+  if(t&&dbEdit){dbSel=t.getAttribute('data-k');drawDb();return}
+  var g=e.target.closest?e.target.closest('[data-go]'):null;if(g&&!dbEdit)show(g.getAttribute('data-go'))};
+$('#db').onchange=function(e){var el=e.target,a=el.getAttribute&&el.getAttribute('data-act');if(a&&(el.tagName==='SELECT'||el.type==='color'))act(a,el.value)};
 /* settings */
 var cf=store('cfg')||{};
-$('#cIp').value=cf.ip||'';$('#cPort').value=cf.port||3000;$('#cDb').value=cf.db||'';$('#cKey').value=cf.key||'';
+function fill(c){$('#cIp').value=c.ip||'';$('#cPort').value=c.port||1433;$('#cUser').value=c.user||'';$('#cPass').value=c.pass||'';$('#cDb').value=c.db||'';$('#cSip').value=c.sip||'';$('#cSport').value=c.sport||3000;$('#cKey').value=c.key||''}
+fill(cf);
 function msg(t){$('#cMsg').textContent=t}
-function saveCfg(){var ip=$('#cIp').value.trim();if(!ip){localStorage.removeItem('cfg');setSync('off');msg('تم الحفظ: وضع محلي.');return}
-  store('cfg',{ip:ip,port:+$('#cPort').value||3000,db:$('#cDb').value.trim(),key:$('#cKey').value});msg('تم حفظ الإعدادات.')}
-$('#cSave').onclick=saveCfg;
-$('#cTest').onclick=function(){saveCfg();if(!$('#cIp').value.trim())return;msg('جارٍ الاختبار...');api('/ping').then(function(r){setSync('ok');msg('نجح الاتصال. قاعدة البيانات: '+r.db)}).catch(function(e){setSync('fail');msg('فشل الاتصال. تحقق من IP والمنفذ وأن الخدمة تعمل وأن الهاتف على نفس الشبكة.')})};
-$('#cPull').onclick=function(){saveCfg();msg('جارٍ التحميل...');loadRemote().then(function(s){if(s==='ok'){msg('تم التحميل. سيُعاد تشغيل الصفحة.');setTimeout(function(){location.reload()},800)}else{setSync(s);msg('تعذر التحميل.')}})};
+function formCfg(){return {ip:$('#cIp').value.trim(),port:+$('#cPort').value||1433,user:$('#cUser').value.trim(),pass:$('#cPass').value,db:$('#cDb').value.trim(),sip:$('#cSip').value.trim(),sport:+$('#cSport').value||3000,key:$('#cKey').value}}
+function errTxt(e){var m=(e&&e.message)||String(e);return /Failed to fetch|abort|Network|load failed/i.test(m)?'تعذر الوصول إلى الخدمة على '+($('#cSip').value.trim()||$('#cIp').value.trim())+':'+($('#cSport').value||3000)+'. تأكد أن start.bat يعمل وأن المنفذ مفتوح وأن الهاتف على نفس الشبكة.':m}
+function saveCfg(){var c=formCfg();if(!c.ip){localStorage.removeItem('cfg');setSync('off');msg('تم الحفظ: وضع محلي.');return false}store('cfg',c);msg('تم حفظ الإعدادات.');return true}
+$('#cOk').onclick=function(){if(saveCfg())$('#cPing').click()};
+$('#cCancel').onclick=function(){fill(store('cfg')||{});msg('تم التراجع عن التعديلات.')};
+$('#cPing').onclick=function(){var c=formCfg();if(!c.ip){msg('أدخل Server IP أولاً.');return}msg('Ping...');
+  api('/ping',{},c).then(function(r){setSync('ok');msg('نجح الاتصال ✔  '+(r.version||'')+'  |  Database: '+r.db)}).catch(function(e){setSync('fail');msg('فشل: '+errTxt(e))})};
+$('#cPull').onclick=function(){if(!saveCfg())return;msg('جارٍ التحميل...');loadRemote().then(function(s){if(s==='ok'){msg('تم التحميل. سيُعاد تشغيل الصفحة.');setTimeout(function(){location.reload()},800)}else{setSync(s);msg('تعذر التحميل. جرّب Ping لمعرفة السبب.')}})};
 setSync(window.__sync||'off');
 
 }
